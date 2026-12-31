@@ -18,6 +18,8 @@ All notable changes to Blueslate are listed here. The format follows
   anything, or, without a match, to save and close the settings (#70).
 - The feature tree stays as it is when you edit a feature. Rows that a click on the model had unfolded folded up again,
   and rows that you had folded opened again around a selected feature (#66).
+- The dimensions of a sketch can be read on a part in Blueslate Dark. They are magenta instead of pale purple, blue-violet
+  for reference dimensions, and orange for those from an expression. Apply the theme again to see them (#65).
 
 ## [0.0.15] - 2026-12-30
 
