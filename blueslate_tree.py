@@ -491,6 +491,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.eyes = self.tree.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
         self.folder = find_icon("folder", "Group")
         self.closed_docs = {}                  # document name -> {row key: expanded}
+        self.shown = set()                     # the selected features that the tree has unfolded for
         self.doc_name = None
         self.busy = False
         self.moving = False                    # a feature is being moved
@@ -862,18 +863,26 @@ class FeatureTree(QtWidgets.QWidget):
         if self.busy:
             return
         chosen = {s.ObjectName for s in Gui.Selection.getSelectionEx()}
+        first, found = None, set()
         self.busy = True
         try:
-            first = None
             for item in self.items():
                 on = item.data(0, NAME) in chosen and item.data(0, KIND) not in ("bar", "material")
+                feature = self.doc_name, item.data(0, NAME)
+                if on:
+                    found.add(feature)
                 if item.isSelected() != on:
                     item.setSelected(on)
-                    first = first or (item if on else None)
+                    if on and not first and feature not in self.shown:
+                        first = item
             if first:
-                self.tree.scrollToItem(first)
+                self.tree.scrollToItem(first)  # unfolds the rows above it
         finally:
             self.busy = False
+        self.shown = found                     # not again after a rebuild: the user may have folded them since
+        while first and first.parent():
+            first = first.parent()
+            self.remember(first)
 
     # actions ----------------------------------------------------------------
     def clicked(self, item, column):
