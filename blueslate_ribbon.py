@@ -338,11 +338,16 @@ NOT_LISTED = ("Std_Workbench", "Std_RecentFiles", "Std_RecentMacros", "Std_Windo
 
 
 class CommandSearch(QtWidgets.QLineEdit):
-    """Finds and runs any loaded command, or opens a workbench."""
+    """Finds and runs any loaded command, or opens a workbench.
+
+    Escape and Return give the focus back to where it was, but only once the key is up. A held key repeats, and would
+    go on to cancel a drawing or to accept a tool.
+    """
 
     def __init__(self, parent):
         super().__init__(parent)
         self.setObjectName("RibbonSearch")
+        self.before = self.held = self.chosen = None    # the last focus, the key that is down, and what it picked
         self.setPlaceholderText("Search commands  Ctrl+K")
         self.setClearButtonEnabled(True)
         self.setFixedWidth(220)
@@ -356,11 +361,57 @@ class CommandSearch(QtWidgets.QLineEdit):
         c.activated[QtCore.QModelIndex].connect(self.picked)
         self.setCompleter(c)
         self.returnPressed.connect(self.first)
+        c.popup().installEventFilter(self)
+        QtWidgets.QApplication.instance().focusChanged.connect(self.remember)
+
+    def remember(self, old, new):
+        if new is self and old:                # none when the whole window gets the focus back
+            self.before = old
 
     def focusInEvent(self, event):
         if event.reason() != Qt.PopupFocusReason:
+            self.held = self.chosen = None
             self.reload()
         super().focusInEvent(event)
+
+    def event(self, event):
+        kinds = QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease
+        if event.type() not in kinds or event.key() not in (Qt.Key_Escape, Qt.Key_Return, Qt.Key_Enter):
+            return super().event(event)
+        if event.type() == QtCore.QEvent.KeyRelease:
+            self.released(event)
+        elif event.type() == QtCore.QEvent.KeyPress and not event.isAutoRepeat() and self.held is None:
+            self.held = event.key()
+            if self.held != Qt.Key_Escape:
+                return super().event(event)
+            self.completer().popup().hide()
+        event.accept()
+        return True
+
+    def eventFilter(self, popup, event):
+        if event.type() == QtCore.QEvent.KeyRelease:
+            self.released(event)               # the list was still open when the key went down
+        return super().eventFilter(popup, event)
+
+    def released(self, event):
+        if event.key() != self.held or event.isAutoRepeat():
+            return
+        chosen, self.held, self.chosen = self.chosen, None, None
+        if event.key() == Qt.Key_Escape:
+            self.leave()
+        elif chosen:
+            QtCore.QTimer.singleShot(0, lambda: self.run(chosen))
+
+    def leave(self):
+        """Empty the search and give the focus back. A field selects its text, so that typing replaces it."""
+        self.clear()
+        try:
+            if self.before and self.before.isVisible():
+                self.before.setFocus(Qt.ShortcutFocusReason)
+        except RuntimeError:                   # deleted in the meantime
+            pass
+        if self.hasFocus():
+            self.clearFocus()
 
     def reload(self):
         self.model.clear()
@@ -409,13 +460,15 @@ class CommandSearch(QtWidgets.QLineEdit):
 
     def picked(self, index):
         key = index.data(Qt.UserRole)
-        QtCore.QTimer.singleShot(0, lambda: self.run(key))
+        if self.held is None:
+            QtCore.QTimer.singleShot(0, lambda: self.run(key))
+        else:
+            self.chosen = key
 
     def run(self, key):
         if not self.text():                    # Return and the popup can both report one pick
             return
-        self.clear()
-        self.clearFocus()
+        self.leave()                           # first, so that what the command opens can take the focus
         kind, name = key.split(":", 1)
         if kind == "wb":
             Gui.activateWorkbench(name)

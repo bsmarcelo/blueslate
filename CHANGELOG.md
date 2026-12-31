@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Command search gives the keyboard back. `Escape` empties and leaves it, and after `Escape` or a command, the focus
+  returns to where it was, such as the length of a pad (#68).
+
 ## [0.0.15] - 2026-12-30
 
 ### Added
