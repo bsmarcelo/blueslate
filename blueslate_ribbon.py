@@ -785,8 +785,9 @@ class Ribbon(QtCore.QObject):
             if entries:
                 title = shown[key].windowTitle()
                 for word in (name, "Part Design", "Features"):
-                    short = title.replace(word, "").strip()
-                    title = short or title
+                    if word and title.startswith(word):
+                        short = title[len(word):].strip()
+                        title = short or title
                 specs.append((title, entries))
         self.place_groups()
         self.groups.fill(specs)
