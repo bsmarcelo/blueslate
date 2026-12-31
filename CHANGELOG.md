@@ -10,6 +10,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 - Command search gives the keyboard back. `Escape` empties and leaves it, and after `Escape` or a command, the focus
   returns to where it was, such as the length of a pad (#68).
+- The ribbon keeps a row of its own after you move one of FreeCAD's toolbars. Toolbars that stay visible, such as
+  Draft's, were put beside it after a restart or a change of workbench, and cut off at the window's edge (#67).
 
 ## [0.0.15] - 2026-12-30
 

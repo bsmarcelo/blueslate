@@ -494,6 +494,9 @@ class Ribbon(QtCore.QObject):
         self.early = []                        # squeezed before `refresh` has seen them
         self.timer = QtCore.QTimer(self, singleShot=True, interval=30)
         self.timer.timeout.connect(self.refresh)
+        self.changed = False                   # the workbench, since the last layout
+        self.row_timer = QtCore.QTimer(self, singleShot=True, interval=0)
+        self.row_timer.timeout.connect(self.keep_row)
         self.mw.workbenchActivated.connect(self.on_workbench)
         self.mw.iconSizeChanged.connect(self.on_workbench)
 
@@ -585,15 +588,30 @@ class Ribbon(QtCore.QObject):
         self.drop = Drop(self.mw, self.bar, self.tabs)
         self.opening = None                    # the workbench whose groups open once they are there
         self.bar.addWidget(body)
-        first = next((t for t in self.native()), None)
-        if first:
-            self.mw.insertToolBar(first, self.bar)
-            self.mw.insertToolBarBreak(first)
-        else:
-            self.mw.addToolBar(Qt.TopToolBarArea, self.bar)
+        self.place_bar()
         self.bar.show()
         self.mw.installEventFilter(self)
         self.place_document_tabs()
+
+    def place_bar(self):
+        """Give the ribbon a row of its own, before FreeCAD's first toolbar."""
+        first = next((t for t in self.native()), None)
+        if first:
+            self.mw.insertToolBar(first, self.bar)
+            self.mw.insertToolBarBreak(self.bar)
+            self.mw.insertToolBarBreak(first)
+        else:
+            self.mw.addToolBar(Qt.TopToolBarArea, self.bar)
+
+    def keep_row(self):
+        """Once a toolbar was moved, FreeCAD's Tux module adds them all again whenever that workbench opens, and at
+        start-up. It doesn't know the ribbon and puts it at the end of the last row."""
+        if not self.bar or QtWidgets.QApplication.mouseButtons():    # a toolbar may be on its way
+            return
+        row = self.bar.geometry()
+        # A squeezed toolbar has no height and lies in the middle of its row
+        if any(t.isVisible() and row.top() < t.geometry().center().y() < row.bottom() for t in self.native()):
+            self.place_bar()
 
     def find(self):
         self.drop.shut()
@@ -619,6 +637,7 @@ class Ribbon(QtCore.QObject):
     def on_workbench(self, *_):
         if self.bar:
             self.timer.start()
+            self.changed = True
 
     def eventFilter(self, obj, event):
         if obj is self.mw:
@@ -630,6 +649,13 @@ class Ribbon(QtCore.QObject):
                     self.early.append(tb)
                     tb.setMaximumSize(0, 0)
                     self.timer.start()
+            elif event.type() == QtCore.QEvent.LayoutRequest:
+                if self.changed:
+                    # Qt can't tell whether hidden toolbars share the ribbon's row. So place it every time, before
+                    # the toolbars of the new workbench are drawn there.
+                    self.changed = False
+                    self.place_bar()
+                self.row_timer.start()
             elif event.type() == QtCore.QEvent.Resize and self.drop.isVisible():
                 self.drop.place()
             return False
