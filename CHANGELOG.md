@@ -12,6 +12,8 @@ All notable changes to Blueslate are listed here. The format follows
   returns to where it was, such as the length of a pad (#68).
 - The ribbon keeps a row of its own after you move one of FreeCAD's toolbars. Toolbars that stay visible, such as
   Draft's, were put beside it after a restart or a change of workbench, and cut off at the window's edge (#67).
+- The mouse wheel over the workbench tabs scrolls them if they don't all fit. It used to mark another workbench without
+  opening it (#69).
 
 ## [0.0.15] - 2026-12-30
 
