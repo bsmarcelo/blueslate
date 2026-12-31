@@ -309,6 +309,9 @@ class Drop(QtWidgets.QFrame):
         return True
 
 
+WHEEL_STEP = 120                               # in Qt's units
+
+
 class WorkbenchTabs(QtWidgets.QTabBar):
     """A tab bar that asks for room again whenever its tabs change width.
 
@@ -319,9 +322,25 @@ class WorkbenchTabs(QtWidgets.QTabBar):
     def __init__(self, parent):
         super().__init__(parent)
         self.currentChanged.connect(self.remeasure)
+        self.turned = 0                        # parts of a wheel step
 
     def remeasure(self, *_):
         self.updateGeometry()
+
+    def wheelEvent(self, event):
+        """Scroll the tabs, if they don't all fit. Qt would mark the next tab, but its workbench would not open."""
+        delta = event.angleDelta()
+        sideways = abs(delta.x()) > abs(delta.y())
+        if sideways and event.device().capabilities() & QtGui.QInputDevice.Capability.PixelScroll:
+            return super().wheelEvent(event)   # a touchpad: Qt scrolls smoothly and marks nothing
+        event.accept()
+        self.turned += delta.x() if sideways else delta.y()
+        steps = int(self.turned / WHEEL_STEP)
+        self.turned -= steps * WHEEL_STEP
+        arrow = self.findChild(QtWidgets.QToolButton, "ScrollLeftButton" if steps > 0 else "ScrollRightButton")
+        if arrow and arrow.isVisible():
+            for _ in range(abs(steps)):
+                arrow.click()
 
     def tabLayoutChange(self):
         super().tabLayoutChange()
