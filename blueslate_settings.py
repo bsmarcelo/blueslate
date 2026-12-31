@@ -210,6 +210,7 @@ class Commands(Ordered):
         completer.setCaseSensitivity(Qt.CaseInsensitive)
         completer.activated[QtCore.QModelIndex].connect(self.picked)
         self.edit.setCompleter(completer)
+        self.edit.returnPressed.connect(self.first)
         self.grid.addWidget(self.edit, 1, 0)
         self.list.model().rowsInserted.connect(self.count)
         self.list.model().rowsRemoved.connect(self.count)
@@ -222,7 +223,23 @@ class Commands(Ordered):
             self.model.appendRow(item)
 
     def count(self, *_):
-        self.edit.setEnabled(self.list.count() < self.MOST)
+        full = self.list.count() >= self.MOST
+        if full and self.edit.hasFocus():
+            self.list.setFocus()               # or Qt picks a widget elsewhere, where a held Enter closes the page
+        self.edit.setEnabled(not full)
+
+    def keyPressEvent(self, event):
+        if event.key() not in (Qt.Key_Return, Qt.Key_Enter):    # the page would take these for OK
+            super().keyPressEvent(event)
+
+    def first(self):
+        """Enter adds the chosen command, or else the first match."""
+        completer = self.edit.completer()
+        index = completer.popup().currentIndex()
+        if not index.isValid():
+            index = completer.completionModel().index(0, 0)
+        if self.edit.text() and index.isValid():
+            self.picked(index)
 
     def picked(self, index):
         name = index.data(Qt.UserRole)
