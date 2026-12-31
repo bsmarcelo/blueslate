@@ -88,6 +88,8 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - `Shape.BoundBox` depends on the mesh drawn on the screen. Compare shapes with `optimalBoundingBox(False)`.
 - `getPointOnScreen` is wrong in a view that is taller than wide. `screen_point` in `harness.py` corrects it.
 - Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
+- Once a toolbar was dragged, FreeCAD's `Mod/Tux/PersistentToolbarsGui.py` adds all toolbars again whenever that workbench
+  opens, and once at start-up without a signal. Those it hasn't saved, such as the ribbon, end up in the last row.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
 - A Part Design feature takes its preview colour from the theme when it is made or loaded. Changing the theme doesn't
