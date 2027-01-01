@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.18] - 2027-01-01
+
 ### Fixed
 
 - Opening a tool from the feature tree stays on the document. With docked panels it could jump to the Start page if that
