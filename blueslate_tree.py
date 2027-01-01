@@ -3,6 +3,7 @@
 that uses them, and a rollback bar. It sits in the Model panel in place of FreeCAD's own tree,
 which is only hidden and comes back with one click.
 """
+import collections
 import contextlib
 import html
 import sys
@@ -20,8 +21,10 @@ NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name,
 FAILED = Qt.UserRole + 3                       # the labels of what failed in the rows below
 LABEL = Qt.UserRole + 4                        # the object's label, without the marks that the tree adds
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
+BRANCHES = "step", "object", "body"            # the kinds of rows that can have rows below them
 WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
+LIMIT = 2000                                   # new rows that Expand All or the filter makes at most
 COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552",
                        soft="#2a466e"),
           "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da", card="#fafbfc", edge="#d0d4dc",
@@ -59,6 +62,10 @@ def is_solid_step(obj):
     return is_a(obj, "PartDesign::Feature") and not is_a(obj, "PartDesign::SubShapeBinder")
 
 
+def is_loose(obj):
+    return bool(is_a(obj, "Sketcher::SketchObject") and obj.GeometryCount and not obj.FullyConstrained)
+
+
 def claimed(obj):
     try:
         view = obj.ViewObject                  # some kinds of objects have none
@@ -67,10 +74,106 @@ def claimed(obj):
         return []
 
 
-def top_objects(doc):
-    """What no other object holds as a child, as in FreeCAD's tree. `RootObjects` also leaves out what is only used."""
-    held = {c.Name for o in doc.Objects for c in claimed(o) if c.Document is doc and c is not o}
-    return [o for o in doc.Objects if o.Name not in held]
+Line = collections.namedtuple("Line", "obj kind text dim failed")
+Line.__doc__ = """What a row says, before there is a row. `dim` is for what the rollback bar leaves out."""
+
+
+class Outline:
+    """What the tree shows of a document, read once for each rebuild and without making any row.
+
+    An object can be inside several others, and each of those rows has rows of its own. Their number can double with
+    every level, so what is asked about all of them is answered here, where each object counts once.
+    """
+
+    def __init__(self, doc):
+        self.children = {o: claimed(o) for o in doc.Objects}
+        # What no other object holds as a child, as in FreeCAD's tree. `RootObjects` also leaves out what is only used.
+        held = {c.Name for o, inside in self.children.items() for c in inside if c.Document is doc and c is not o}
+        self.tops = [o for o in doc.Objects if o.Name not in held]
+        self.lines = {}                        # object -> the lines below it
+        self.holder = dict.fromkeys(self.tops)     # object -> the first one that it is inside
+        self.failed = {}                       # object -> the labels of what failed below it
+        self.order = []                        # the objects, each one after those below it
+        self.read()
+        self.names = {o.Name: o for o in self.holder if o.Document is doc}
+
+    def claimed(self, obj):
+        if obj not in self.children:           # in another document
+            self.children[obj] = claimed(obj)
+        return self.children[obj]
+
+    def read(self):
+        """Visit every object once. This is no recursion, because objects can be nested deeper than Python allows."""
+        todo = [(o, False) for o in reversed(self.tops)]
+        while todo:
+            obj, leaving = todo.pop()
+            if leaving:
+                labels = {}                    # as a set that keeps the order
+                for line in self.lines[obj]:
+                    if line.failed:
+                        labels[line.obj.Label] = None
+                    if line.kind in BRANCHES:  # one that is still being read holds itself, and has no row in there
+                        labels.update(dict.fromkeys(self.failed.get(line.obj, ())))
+                self.failed[obj] = list(labels)
+                self.order.append(obj)
+            elif obj not in self.lines:
+                self.lines[obj] = self.body_lines(obj) if is_a(obj, "PartDesign::Body") else self.object_lines(obj)
+                todo.append((obj, True))
+                for line in reversed(self.lines[obj]):
+                    self.holder.setdefault(line.obj, obj)
+                    if line.kind in BRANCHES:
+                        todo.append((line.obj, False))
+
+    def line(self, obj, kind="object", dim=False, text=None):
+        """`text` replaces the label, and such a row can't be renamed."""
+        failed = "Invalid" in obj.State or "Error" in obj.State
+        text = text or ("Mates" if is_a(obj, "Assembly::JointGroup") else None)
+        text = text or ("(-) " if is_loose(obj) else "") + obj.Label   # as SolidWorks marks it
+        return Line(obj, kind, "⚠ " + text if failed else text, dim, failed)
+
+    def object_lines(self, obj):
+        children = [c for c in self.claimed(obj) if c is not obj and not is_a(c, "App::Origin")]
+        if is_a(obj, "Assembly::AssemblyObject"):    # components first, mates last
+            children.sort(key=lambda c: is_a(c, "Assembly::JointGroup"))
+        return [self.line(c, "body" if is_a(c, "PartDesign::Body") else "object") for c in children]
+
+    def body_lines(self, body):
+        material = getattr(getattr(body, "ShapeMaterial", None), "Name", "")
+        text = "Material: " + (material if material and material != "Default" else "not specified")
+        lines = [Line(body, "material", text, False, False)]
+        if getattr(body, "Origin", None):
+            parts = {getattr(o, "Role", ""): o for o in body.Origin.OriginFeatures}
+            lines += [self.line(parts[role], "plane", text=text) for role, text in PLANES if role in parts]
+        items, active = split_at_tip(body)
+        nested = {c.Name for o in items for c in self.claimed(o)}
+        bar = Line(body, "bar", "", False, False)
+        for i, o in enumerate(items):
+            if i == active:
+                lines.append(bar)
+            if o.Name not in nested:
+                lines.append(self.line(o, "step" if is_solid_step(o) else "object", i >= active))
+        return lines if bar in lines else [*lines, bar]
+
+    def search(self, text):
+        """The objects with a match somewhere below them, and how many things match."""
+        inside, found = set(), set()           # a body has two rows, and its material is something else
+        for obj in self.order:
+            for line in self.lines[obj]:
+                if line.kind != "bar" and text in line.text.lower():
+                    found.add((line.obj, line.kind == "material"))
+                    inside.add(obj)
+                elif line.kind in BRANCHES and line.obj in inside:
+                    inside.add(obj)
+        found.update((o, False) for o in self.tops if text in self.line(o).text.lower())
+        return inside, len(found)
+
+    def way_to(self, name):
+        """The objects from the top down to the one with this name, or nothing if the tree doesn't show it."""
+        obj, way = self.names.get(name), []
+        while obj:
+            way.append(obj)
+            obj = self.holder[obj]
+        return way[::-1]
 
 
 def colors():
@@ -79,9 +182,11 @@ def colors():
 
 def below(item):
     """All rows below one, from top to bottom. A QTreeWidgetItemIterator would crash the next clear()."""
-    for i in range(item.childCount()):
-        yield item.child(i)
-        yield from below(item.child(i))
+    todo = [item.child(i) for i in reversed(range(item.childCount()))]
+    while todo:
+        row = todo.pop()
+        yield row
+        todo.extend(row.child(i) for i in reversed(range(row.childCount())))
 
 
 def split_at_tip(body):
@@ -175,6 +280,7 @@ class Tree(QtWidgets.QTreeWidget):
     rolled = QtCore.Signal(str, str)           # body name, feature name
     moved = QtCore.Signal(str, str)            # feature name, name of the feature it goes behind
     toggled = QtCore.Signal()                  # Space was pressed
+    unfold = QtCore.Signal()                   # * was pressed, which opens everything below the current row
     swept = QtCore.Signal(list, bool)          # names of the rows whose eyes the pointer passed, show or hide
 
     def __init__(self, parent):
@@ -283,6 +389,8 @@ class Tree(QtWidgets.QTreeWidget):
             return self.end_sweep()
         if self.is_space(event):
             return self.toggled.emit()
+        if event.key() == Qt.Key_Asterisk:     # Qt would open only the rows that exist
+            return self.unfold.emit()
         super().keyPressEvent(event)
 
     def focusOutEvent(self, event):
@@ -513,6 +621,12 @@ class FeatureTree(QtWidgets.QWidget):
         self.closed_docs = {}                  # document name -> {row key: expanded}
         self.shown = set()                     # the selected features that the tree has unfolded for
         self.doc_name = None
+        self.outline = None                    # what the document has, also where there is no row yet
+        self.waiting = {}                      # row key -> (object, names of it and those above it, dim)
+        self.opened = set()                    # the parts and assemblies that have an unfolded row
+        self.made = 0                          # rows since the last rebuild
+        self.found = 0                         # those of them that the filter has made
+        self.matches = set()                   # the objects with a match for the filter below them
         self.busy = False
         self.moving = False                    # a feature is being moved
         self.rebuild_timer = self.once(60, self.rebuild)
@@ -524,12 +638,13 @@ class FeatureTree(QtWidgets.QWidget):
         t.itemDoubleClicked.connect(self.edit)
         t.itemClicked.connect(self.clicked)
         t.itemChanged.connect(self.renamed)
-        t.itemExpanded.connect(self.remember)
+        t.itemExpanded.connect(self.unfolded)
         t.itemCollapsed.connect(self.remember)
         t.customContextMenuRequested.connect(self.menu)
         t.rolled.connect(lambda body, name: self.roll(body, name))
         t.moved.connect(self.move)
         t.toggled.connect(self.toggle_selected)
+        t.unfold.connect(lambda: self.expand_all(filter(None, [t.currentItem()])))
         t.swept.connect(self.show_swept)
 
     # the header ---------------------------------------------------------------
@@ -600,7 +715,7 @@ class FeatureTree(QtWidgets.QWidget):
             m.addAction("Close Search" if self.search.isChecked() else "Search", self.search.toggle)
             m.addAction("Expand Panel" if self.arrow.isChecked() else "Collapse Panel", self.arrow.toggle)
             m.addSeparator()
-        m.addAction("Expand All", self.tree.expandAll)
+        m.addAction("Expand All", self.expand_all)
         m.addAction("Collapse All", self.tree.collapseAll)
         m.addSeparator()
         a = m.addAction("FreeCAD's Own Tree", lambda: set_wanted(False))
@@ -708,32 +823,42 @@ class FeatureTree(QtWidgets.QWidget):
         if self.moving or doc and doc.Recomputing:
             return self.schedule()
         scroll = self.tree.verticalScrollBar().value() if doc and doc.Name == self.doc_name else 0
-        self.busy = True
         self.tree.setUpdatesEnabled(False)
         try:
-            self.tree.clear()
-            self.doc_name = doc.Name if doc else None
-            if doc:
-                self.fill(doc)
-                self.tell_failures()
+            with self.quiet():
+                self.tree.clear()
+                self.waiting, self.opened, self.made, self.found, self.outline = {}, set(), 0, 0, None
+                self.doc_name = doc.Name if doc else None
+                if doc:
+                    self.outline = Outline(doc)
+                    self.fill(doc)
         finally:
-            self.busy = False
             self.tree.setUpdatesEnabled(True)
         self.apply_filter()
         self.mark_edited()
         self.tree.verticalScrollBar().setValue(scroll)
         self.selection_from_freecad()
 
-    def tell_failures(self):
-        """Name in the tooltip of every row what failed below it."""
-        for item in self.items():
-            labels = item.data(0, FAILED)
-            if labels:
-                more = f" and {len(labels) - 5} more" if len(labels) > 5 else ""
-                text = "Failed inside: " + html.escape(", ".join(labels[:5])) + more
-                item.setToolTip(0, "<br>".join(filter(None, (item.toolTip(0), text))))
+    @contextlib.contextmanager
+    def quiet(self):
+        """Changes of the rows in here are the tree's own, and nothing that the user did."""
+        before, self.busy = self.busy, True
+        try:
+            yield
+        finally:
+            self.busy = before
+
+    @staticmethod
+    def tell_failures(item, labels):
+        """Name in the tooltip of a row what failed below it."""
+        if labels:
+            item.setData(0, FAILED, labels)
+            more = f" and {len(labels) - 5} more" if len(labels) > 5 else ""
+            text = "Failed inside: " + html.escape(", ".join(labels[:5])) + more
+            item.setToolTip(0, "<br>".join(filter(None, (item.toolTip(0), text))))
 
     def row(self, parent, text, icon, name="", kind="", key="", expanded=False, dim=False):
+        self.made += 1
         item = QtWidgets.QTreeWidgetItem(parent, [text])
         item.setData(0, NAME, name)
         item.setData(0, KIND, kind)
@@ -746,105 +871,163 @@ class FeatureTree(QtWidgets.QWidget):
         item.setExpanded(self.closed_docs.get(self.doc_name, {}).get(key, expanded))
         return item
 
-    def object_row(self, parent, obj, kind="object", dim=False, expanded=False, text=None):
-        label = text or obj.Label
-        loose = text is None and is_a(obj, "Sketcher::SketchObject") and obj.GeometryCount and not obj.FullyConstrained
-        if loose:
-            label = "(-) " + label             # under-constrained, as SolidWorks marks it
+    def object_row(self, parent, line, dim=False, expanded=False):
+        obj = line.obj
         suppressed = bool(getattr(obj, "Suppressed", False))
-        item = self.row(parent, label, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, kind,
+        item = self.row(parent, line.text, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, line.kind,
                         expanded=expanded, dim=dim or suppressed)
         item.setData(0, LABEL, obj.Label)
         tip = [f"<b>{html.escape(obj.Label)}</b> ({obj.Name})"]
-        if loose:
+        if is_loose(obj):
             tip.append("Not fully constrained")
         if suppressed:
             tip.append("Suppressed")
         if dim:
             tip.append("Rolled back")
-        if "Invalid" in obj.State or "Error" in obj.State:
+        if line.failed:
             item.setForeground(0, QtGui.QColor(colors()["error"]))
-            item.setText(0, "⚠ " + label)
             tip.append(html.escape(obj.getStatusString()))
-            above = item.parent()
-            while above:
-                labels = above.data(0, FAILED) or []
-                if obj.Label not in labels:
-                    above.setData(0, FAILED, [*labels, obj.Label])
-                above = above.parent()
         item.setToolTip(0, "<br>".join(tip))
-        if text is None:
+        if line.kind != "plane" and not is_a(obj, "Assembly::JointGroup"):   # these don't show their labels
             item.setFlags(item.flags() | Qt.ItemIsEditable)
         if hasattr(obj, "Visibility"):
             item.setIcon(1, self.eyes[0] if is_shown(obj) else self.eyes[1])
         return item
 
     def fill(self, doc):
+        """The rows that can be seen. Those below a folded row come when it is unfolded."""
         root = self.row(self.tree, doc.Label, Gui.getIcon("Document"), kind="doc", key="doc", expanded=True)
         font = root.font(0)
         font.setBold(True)
         root.setFont(0, font)
-        tops = top_objects(doc)
-        bodies = [o for o in tops if is_a(o, "PartDesign::Body")]
-        sheets = [o for o in tops if o.TypeId in ("App::VarSet", "Spreadsheet::Sheet")]
-        if sheets:
-            folder = self.row(root, "Equations", find_icon("VarSet", "Std_VarSet"), kind="folder", key="equations")
-            for o in sheets:
-                self.object_row(folder, o)
-        if bodies:
-            folder = self.row(root, f"Solid Bodies ({len(bodies)})", self.folder, kind="folder", key="bodies")
-            for b in bodies:
-                self.object_row(folder, b, "body")
-        for o in tops:
-            if o in sheets:
+        tops = [self.outline.line(o, "body" if is_a(o, "PartDesign::Body") else "object") for o in self.outline.tops]
+        bodies = [line for line in tops if line.kind == "body"]
+        sheets = [line for line in tops if line.obj.TypeId in ("App::VarSet", "Spreadsheet::Sheet")]
+        for lines, text, icon, key in ((sheets, "Equations", find_icon("VarSet", "Std_VarSet"), "equations"),
+                                       (bodies, f"Solid Bodies ({len(bodies)})", self.folder, "bodies")):
+            if lines:
+                folder = self.row(root, text, icon, kind="folder", key=key)
+                for line in lines:
+                    self.object_row(folder, line)
+                self.tell_failures(folder, [line.obj.Label for line in lines if line.failed])
+        unfolded, failed = [], {}
+        for line in tops:
+            labels = self.outline.failed[line.obj]
+            failed.update(dict.fromkeys([line.obj.Label, *labels] if line.failed else labels))
+            if line in sheets:
                 continue
-            if o in bodies:
+            if line in bodies and len(bodies) == 1:
                 # a document with one body reads as one part, without an extra level
-                self.fill_body(root if len(bodies) == 1 else self.object_row(root, o, "body", expanded=True), o)
+                unfolded += self.fill_lines(root, line.obj, frozenset([line.obj.Name]), False)
             else:
-                self.fill_object(root, o, {o.Name})
+                unfolded += self.branch(root, line, frozenset(), False, expanded=line in bodies)
+        self.tell_failures(root, list(failed))
+        self.open(*unfolded)
 
-    def fill_body(self, parent, body):
-        material = getattr(getattr(body, "ShapeMaterial", None), "Name", "")
-        self.row(parent, "Material: " + (material if material and material != "Default" else "not specified"),
-                 find_icon("MaterialWorkbench", "Material"), body.Name, "material", key=body.Name + ":material")
-        if getattr(body, "Origin", None):
-            parts = {getattr(o, "Role", ""): o for o in body.Origin.OriginFeatures}
-            for role, text in PLANES:
-                if role in parts:
-                    self.object_row(parent, parts[role], "plane", text=text)
-        items, active = split_at_tip(body)
-        nested = {c.Name for o in items for c in claimed(o)}
-        placed = False
-        for i, o in enumerate(items):
-            if i == active:
-                self.bar(parent, body)
-                placed = True
-            if o.Name in nested:
-                continue
-            self.fill_object(parent, o, {body.Name, o.Name}, "step" if is_solid_step(o) else "object", i >= active)
-        if not placed:
-            self.bar(parent, body)
+    def fill_lines(self, parent, obj, above, dim):
+        """Make the rows below an object's, and return those of them that are unfolded and still need their own."""
+        unfolded = []
+        for line in self.outline.lines[obj]:
+            if line.kind == "material":
+                self.row(parent, line.text, find_icon("MaterialWorkbench", "Material"), obj.Name, "material",
+                         key=obj.Name + ":material")
+            elif line.kind == "bar":
+                item = self.row(parent, "", None, obj.Name, "bar", key=obj.Name + ":bar")
+                item.setFlags(Qt.ItemIsEnabled)
+                item.setToolTip(0, "Drag to roll the part back or forward")
+            elif line.kind == "plane":
+                self.object_row(parent, line)
+            elif line.obj.Name not in above:
+                unfolded += self.branch(parent, line, above, dim)
+        return unfolded
 
-    def bar(self, parent, body):
-        item = self.row(parent, "", None, body.Name, "bar", key=body.Name + ":bar")
-        item.setFlags(Qt.ItemIsEnabled)
-        item.setToolTip(0, "Drag to roll the part back or forward")
+    def branch(self, parent, line, above, dim, expanded=False):
+        """A row that can have rows below it. It gets an arrow for them, and they wait until it is unfolded."""
+        obj, dim = line.obj, dim or line.dim
+        if (is_a(obj, "Assembly::AssemblyObject") or is_a(obj, "App::Part")) and obj not in self.opened:
+            self.opened.add(obj)               # only once, or the rows of parts inside each other could double
+            expanded = True
+        item = self.object_row(parent, line, dim, expanded)
+        self.tell_failures(item, self.outline.failed.get(obj))
+        above = above | {obj.Name}
+        if not any(below.kind not in BRANCHES or below.obj.Name not in above for below in self.outline.lines[obj]):
+            return []
+        item.setChildIndicatorPolicy(QtWidgets.QTreeWidgetItem.ShowIndicator)
+        self.waiting[item.data(0, KEY)] = obj, above, dim and line.kind != "body"    # a body has its own bar
+        return [item] if item.isExpanded() else []
 
-    def fill_object(self, parent, obj, seen, kind="object", dim=False):
-        assembly = is_a(obj, "Assembly::AssemblyObject")
-        text = "Mates" if is_a(obj, "Assembly::JointGroup") else None
-        item = self.object_row(parent, obj, kind, dim, expanded=assembly or is_a(obj, "App::Part"), text=text)
-        if is_a(obj, "PartDesign::Body"):
-            item.setData(0, KIND, "body")
-            return self.fill_body(item, obj)
-        children = [c for c in claimed(obj) if c.Name not in seen and not is_a(c, "App::Origin")]
-        if assembly:                           # components first, mates last
-            children.sort(key=lambda c: is_a(c, "Assembly::JointGroup"))
-        for c in children:
-            self.fill_object(item, c, seen | {c.Name}, "object", dim)
+    def waits(self, item):
+        """Whether the rows below this one are still to be made."""
+        return not item.childCount() and item.data(0, KEY) in self.waiting
+
+    def open(self, *items):
+        """Make the rows below these, and below those of them that are unfolded."""
+        todo = [item for item in items if self.waits(item)]
+        with self.quiet():
+            try:
+                while todo:
+                    item = todo.pop()
+                    todo += self.fill_lines(item, *self.waiting[item.data(0, KEY)])
+            except ReferenceError:             # an object was deleted, and the rebuild for it has not run yet
+                self.schedule()
+
+    def grow(self, items, wanted=None, limit=LIMIT):
+        """Make the rows below these level by level, or only those inside the `wanted` objects. Return whether the limit
+        was enough."""
+        end, todo = self.made + limit, collections.deque(items)
+        while todo:
+            item = todo.popleft()
+            if self.waits(item) and (wanted is None or self.waiting[item.data(0, KEY)][0] in wanted):
+                if self.made >= end:
+                    return False
+                self.open(item)
+            todo.extend(item.child(i) for i in range(item.childCount()))
+        return True
+
+    def unfolded(self, item):
+        """The user or Qt has unfolded a row."""
+        if self.busy:
+            return
+        if self.waits(item):
+            self.open(item)
+            if self.filter.text().strip():
+                self.hide_rows([(item.child(i), self.inherits(item)) for i in range(item.childCount())], unfold=False)
+            self.select_timer.start()
+        self.remember(item)
+
+    def expand_all(self, items=()):
+        """Unfold every row below these, or in the whole tree, until there are LIMIT new ones."""
+        items = list(items) or self.top_rows()
+        self.tree.setUpdatesEnabled(False)
+        try:
+            if not self.grow(items):
+                App.Console.PrintMessage(f"Blueslate: the feature tree makes up to {LIMIT} new rows at once.\n")
+            for item in [*items, *(row for item in items for row in below(item))]:
+                if item.childCount():
+                    item.setExpanded(True)
+        finally:
+            self.tree.setUpdatesEnabled(True)
+        if self.filter.text().strip():
+            self.apply_filter()
+        self.select_timer.start()
+
+    def reveal(self, names):
+        """Make a row for each of these objects, where the tree shows them first."""
+        found = {}                             # object -> its row, or the document's for a single body
+        for name in names:
+            row = self.tree.topLevelItem(0)
+            for obj in self.outline.way_to(name)[:-1]:
+                if obj not in found:
+                    rows = (row.child(i) for i in range(row.childCount()))
+                    found[obj] = next((r for r in rows if r.data(0, NAME) == obj.Name and r.data(0, KIND) in BRANCHES),
+                                      row)
+                    self.open(found[obj])
+                row = found[obj]
 
     # helpers ----------------------------------------------------------------
+    def top_rows(self):
+        return [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+
     def items(self):
         return below(self.tree.invisibleRootItem())
 
@@ -866,30 +1049,51 @@ class FeatureTree(QtWidgets.QWidget):
 
     def apply_filter(self, *_):
         text = self.filter.text().strip().lower()
-        found = set()                          # a body has two rows
-
-        def visit(item, inherited):
-            own = text in item.text(0).lower()
-            if own and item.data(0, KIND) not in ("doc", "folder", "bar"):
-                found.add((item.data(0, NAME), item.data(0, KIND) == "material"))
-            hit = inherited or own
-            inherit = hit and item.data(0, KIND) not in ("doc", "body")
-            inside = [visit(item.child(i), inherit) for i in range(item.childCount())]
-            keep = (hit and item.data(0, KIND) != "bar") or any(inside)
-            item.setHidden(bool(text) and not keep)
-            if text and any(inside):
-                item.setExpanded(True)
-            return keep
-        for i in range(self.tree.topLevelItemCount()):
-            visit(self.tree.topLevelItem(i), False)
+        self.matches, found = self.outline.search(text) if text and self.outline else (set(), 0)
+        if text:
+            before = self.made
+            self.grow(self.top_rows(), self.matches, LIMIT - self.found)
+            self.found += self.made - before
+            self.select_timer.start()
+        self.hide_rows([(row, False) for row in self.top_rows()])
         if not text and getattr(self, "filtered", False):
             self.schedule()                    # restores what was expanded before
         self.filtered = bool(text)
-        self.count.setText(f"{len(found)}" if self.card.width() < 260 else f"{len(found)} found")
-        self.count.setToolTip(f"{len(found)} found")
+        self.count.setText(f"{found}" if self.card.width() < 260 else f"{found} found")
+        self.count.setToolTip(f"{found} found")
         self.count.setVisible(self.search.isChecked() and bool(text))
         if text:
             self.arrow.setChecked(False)
+
+    def hide_rows(self, todo, unfold=True):
+        """Hide the rows that don't match. `todo` has rows, and whether a match above them keeps them."""
+        text = self.filter.text().strip().lower()
+        with self.quiet():
+            while todo:
+                item, inherited = todo.pop()
+                kind, inside = item.data(0, KIND), self.match_inside(item, text)
+                hit = inherited or text in item.text(0).lower()
+                item.setHidden(bool(text) and not inside and not (hit and kind != "bar"))
+                if text and inside and unfold and item.childCount():
+                    item.setExpanded(True)
+                inherit = hit and kind not in ("doc", "body")
+                todo.extend((item.child(i), inherit) for i in range(item.childCount()))
+
+    def match_inside(self, item, text):
+        """Whether something below a row matches, also if it has no row yet."""
+        if item.data(0, KIND) in ("doc", "folder"):
+            return any(text in row.text(0).lower() or self.match_inside(row, text)
+                       for row in (item.child(i) for i in range(item.childCount())) if row.data(0, KIND) != "bar")
+        return item.data(0, KEY) in self.waiting and self.waiting[item.data(0, KEY)][0] in self.matches
+
+    def inherits(self, item):
+        """Whether the filter shows the rows below this one because of its name, or one above it."""
+        text = self.filter.text().strip().lower()
+        while item and item.data(0, KIND) not in ("doc", "body"):
+            if text in item.text(0).lower():
+                return True
+            item = item.parent()
+        return False
 
     # selection --------------------------------------------------------------
     def selection_to_freecad(self):
@@ -918,8 +1122,11 @@ class FeatureTree(QtWidgets.QWidget):
             return
         chosen = {s.ObjectName for s in Gui.Selection.getSelectionEx()}
         first, found = None, set()
-        self.busy = True
-        try:
+        with self.quiet():
+            missing = chosen and chosen - {item.data(0, NAME) for item in self.items()
+                                           if item.data(0, KIND) not in ("bar", "material")}
+            if missing:
+                self.reveal(missing)
             for item in self.items():
                 on = item.data(0, NAME) in chosen and item.data(0, KIND) not in ("bar", "material")
                 feature = self.doc_name, item.data(0, NAME)
@@ -931,8 +1138,6 @@ class FeatureTree(QtWidgets.QWidget):
                         first = item
             if first:
                 self.tree.scrollToItem(first)  # unfolds the rows above it
-        finally:
-            self.busy = False
         self.shown = found                     # not again after a rebuild: the user may have folded them since
         while first and first.parent():
             first = first.parent()

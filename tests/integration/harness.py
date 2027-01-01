@@ -309,7 +309,11 @@ NAME, KIND = Qt.UserRole, Qt.UserRole + 1     # what blueslate_tree stores in a 
 
 
 def rows(parent=None):
-    """The tree's rows below `parent`, top to bottom."""
+    """The tree's rows below `parent`, top to bottom. The tree makes those below a folded row when it is unfolded, so
+    ask it for all of them first."""
+    if not parent and feature_tree():
+        import blueslate_tree
+        blueslate_tree._panel.grow(blueslate_tree._panel.top_rows())
     parent = parent or feature_tree().invisibleRootItem()
     for i in range(parent.childCount()):
         yield parent.child(i)
