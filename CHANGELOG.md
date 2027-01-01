@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- Blueslate no longer starts on FreeCAD versions before 26.3, which it doesn't support. Only its themes were held back
+  there, and the rest of it ran (#97).
 - If renaming, suppressing or hiding features in the feature tree fails, the document stays as it was. It used to keep
   part of the change, in an undo step that was never closed (#98).
 
