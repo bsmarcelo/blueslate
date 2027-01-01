@@ -60,8 +60,8 @@ def line_colour():
         row = row.child(row.childCount() - 1)
     image = tree.viewport().grab().toImage()
     y = tree.visualItemRect(row).bottom()
-    import blueslate_tree
-    wanted = QtGui.QColor(blueslate_tree.colors()["bar"])
+    import blueslate_tree_rows
+    wanted = QtGui.QColor(blueslate_tree_rows.colors()["bar"])
     return sum(image.pixelColor(x, y) == wanted for x in range(10, image.width() - 10))
 
 

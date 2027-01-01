@@ -745,11 +745,25 @@ class Ribbon(QtCore.QObject):
         return found
 
     def refresh(self):
+        """Show what FreeCAD's toolbars have now."""
         if not self.bar:
             return
-        wb = Gui.activeWorkbench()
-        name = getattr(wb, "MenuText", "")
+        workbench = getattr(Gui.activeWorkbench(), "MenuText", "")
         bars = self.native()
+        self.release_early(bars)
+        self.squeeze(bars)
+        shown = {tb.objectName(): tb for tb in bars if not tb.isHidden() and not self.has_widgets(tb)}
+        self.fill_quick(shown)
+        specs = self.specs(shown, workbench)
+        self.place_groups()
+        self.groups.fill(specs)
+        if _form == TABS:
+            self.fit_drop()
+        self.fill_tabs()
+        self.open_awaited()
+
+    def release_early(self, bars):
+        """Give those their size back that were squeezed too early."""
         for tb in self.early:                  # the user keeps this one at another edge, or it floats
             if tb not in bars:
                 try:
@@ -757,6 +771,9 @@ class Ribbon(QtCore.QObject):
                 except RuntimeError:
                     pass
         self.early = []
+
+    def squeeze(self, bars):
+        """Leave no room to the toolbars that the ribbon shows, and watch them."""
         for tb in bars:
             if tb not in self.watched:
                 tb.installEventFilter(self)
@@ -764,7 +781,9 @@ class Ribbon(QtCore.QObject):
             size = UNLIMITED if self.has_widgets(tb) else 0
             if tb.maximumHeight() != size:
                 tb.setMaximumSize(size, size)
-        shown = {tb.objectName(): tb for tb in bars if not tb.isHidden() and not self.has_widgets(tb)}
+
+    def fill_quick(self, shown):
+        """The small buttons left of the tabs."""
         while self.quick.count():
             w = self.quick.takeAt(0).widget()
             w.hide()
@@ -773,25 +792,31 @@ class Ribbon(QtCore.QObject):
             if key in shown:
                 for action, menu in self.entries(shown[key]):
                     self.quick.addWidget(CommandButton(action, menu, False, self.bar, toolbar_size()))
+
+    def specs(self, shown, workbench):
+        """(title, entries) of each group, from left to right."""
         order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
-        specs = []
-        for key in order:
-            entries = self.entries(shown[key])
-            if entries:
-                title = shown[key].windowTitle()
-                for word in (name, "Part Design"):    # not in the middle, as in BIM's "3D/BIM Tools"
-                    title = title.removeprefix(word + " ")
-                title = title.removesuffix(" Features")
-                specs.append((title, entries))
-        self.place_groups()
-        self.groups.fill(specs)
-        if _form == TABS:
-            self.drop.place()
-            for b in self.groups.findChildren(QtWidgets.QToolButton):
-                b.triggered.connect(self.drop.shut)    # from its menu
-                if isinstance(b, CommandButton):
-                    b.clicked.connect(self.drop.shut)
-        self.fill_tabs()
+        found = [(self.group_title(shown[key], workbench), self.entries(shown[key])) for key in order]
+        return [(title, entries) for title, entries in found if entries]
+
+    @staticmethod
+    def group_title(tb, workbench):
+        """A toolbar's name, without the workbench in front of it."""
+        title = tb.windowTitle()
+        for word in (workbench, "Part Design"):    # not in the middle, as in BIM's "3D/BIM Tools"
+            title = title.removeprefix(word + " ")
+        return title.removesuffix(" Features")
+
+    def fit_drop(self):
+        """The groups are new, so the drop-down needs another size, and each button has to close it."""
+        self.drop.place()
+        for b in self.groups.findChildren(QtWidgets.QToolButton):
+            b.triggered.connect(self.drop.shut)    # from its menu
+            if isinstance(b, CommandButton):
+                b.clicked.connect(self.drop.shut)
+
+    def open_awaited(self):
+        """Open the groups of a workbench that was chosen with a click on its tab, now that they are there."""
         if self.opening and self.opening == Gui.activeWorkbench().name():
             self.opening = None
             if _form == TABS:

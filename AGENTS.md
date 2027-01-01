@@ -12,7 +12,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `InitGui.py` | Entry point. Only runs `blueslate_start.py`. |
 | `blueslate_start.py` | Loads each feature when a Blueslate theme is active or gets chosen, runs its `update()`, points FreeCAD at the theme's icons, and cleans up under a stock theme |
 | `blueslate_ribbon.py` | Ribbon, workbench tabs, command search, position of the document tabs |
-| `blueslate_tree.py` | Feature tree, rollback bar, Properties tab |
+| `blueslate_tree.py` | Feature tree: putting it in place of FreeCAD's own, and listening to changes. `blueslate_tree_*.py` are its parts |
 | `blueslate_reorder.py` | Moving a feature in its body: whether it is safe, the move, and undoing it. The tree does the dragging |
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
@@ -26,6 +26,10 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_commands.py` | All commands. They exist under any theme, but are disabled under a stock one |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `blueslate_logic.py` | Decisions and calculations without FreeCAD or Qt, which the static tests import. The only module with type hints |
+| `blueslate_tree_outline.py` | What the tree shows of a document, read without making any row |
+| `blueslate_tree_rows.py` | The rows of the tree: how they look, and all dragging |
+| `blueslate_tree_actions.py` | What the tree does to the document, and its menu |
+| `blueslate_tree_panel.py` | The tree's panel: its header, making and filtering the rows, and the Properties tab |
 | `blueslate_window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |

@@ -338,22 +338,40 @@ def move(feature, after):
 
 
 def rearrange(doc, body, feature, after, order):
+    """Move it, and raise Refused if anything else is then not as it was."""
     count, tip = len(active(body)), body.Tip
     tip_shown = tip.Visibility
     worked = [o for o in doc.Objects if o.isValid()]
     old_references, old_places = references(doc, body), placements(doc)
     edges = {o: [element(o.Base[0], n) for n in dress_up_names(o)] for o in order if is_dress_up(o)}
 
+    insert_behind(body, feature, after)
+    if solids(body) != order:
+        raise Refused("FreeCAD put it in another place.")
+    if body.Tip != order[count - 1]:
+        body.Tip = order[count - 1]
+    build(doc, order, edges)
+    if tip_shown and body.Tip != tip:
+        tip.Visibility = False
+        body.Tip.Visibility = True
+
+    check_valid(worked)
+    check_references(old_references)
+    check_edges(edges)
+    check_places(old_places)
+
+
+def insert_behind(body, feature, after):
+    """Give the feature and what belongs to it another place in the body."""
     last = after
     for o in own_items(feature, body) + [feature]:   # as FreeCAD's own command does it
         body.removeObject(o)
         body.insertObject(o, last, True)
         last = o
-    if solids(body) != order:
-        raise Refused("FreeCAD put it in another place.")
-    if body.Tip != order[count - 1]:
-        body.Tip = order[count - 1]
 
+
+def build(doc, order, edges):
+    """Recompute one feature after the other, and find the edges of each dress-up again on the one before it."""
     for before, o in zip([None] + order, order):
         if edges.get(o):
             doc.recompute([before])
@@ -362,23 +380,31 @@ def rearrange(doc, body, feature, after, order):
         if not o.isValid():
             raise Refused(f"{o.Label} would fail: {o.getStatusString()}")
     doc.recompute()
-    if tip_shown and body.Tip != tip:
-        tip.Visibility = False
-        body.Tip.Visibility = True
 
+
+def check_valid(worked):
     failed = next((o for o in worked if not o.isValid()), None)
     if failed:
         raise Refused(f"{failed.Label} would fail: {failed.getStatusString()}")
+
+
+def check_references(old_references):
     for (o, prop, target, name), old in old_references.items():
         now = [n for t, names in links(o, prop) for n in names if t is target]
         shapes = [element(target, n) for n in now]
         if not any(s and same(old, s) for s in shapes):
             raise Refused(f"{o.Label} would lose {name} of {target.Label}, or use another one.")
+
+
+def check_edges(edges):
     for o, olds in edges.items():              # the last recompute may have renamed something
         new = [element(o.Base[0], n) for n in dress_up_names(o)]
         if not all(any(n and same(old, n) for n in new) for old in olds) \
                 or not all(n and any(same(old, n) for old in olds) for n in new):
             raise Refused(f"{o.Label} would use another edge or face.")
+
+
+def check_places(old_places):
     for o, old in old_places.items():
         if not o.Placement.isSame(old, 1e-6):
             raise Refused(f"{o.Label} would move to another place.")

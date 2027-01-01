@@ -1,0 +1,701 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""The panel of the feature tree: its header, the rows and the Properties tab.
+
+It makes a row only when it can be seen, and keeps the rows, the filter and the selection up to date.
+"""
+import collections
+import contextlib
+import html
+
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore, QtGui, QtWidgets
+
+from blueslate_tree_actions import Actions
+from blueslate_tree_outline import BRANCHES, Outline, is_a, is_loose, is_shown
+from blueslate_tree_rows import FAILED, KEY, KIND, LABEL, NAME, Tree, below, colors
+
+Qt = QtCore.Qt
+LIMIT = 2000                                   # new rows that Expand All or the filter makes at most
+def find_icon(*names):
+    """The first of these that exists. Asking for a missing icon logs a warning, so look first."""
+    for n in names:
+        for ext in (".svg", ".png", ""):
+            if QtCore.QFile.exists("icons:" + n + ext):
+                return Gui.getIcon(n)
+    return QtGui.QIcon()
+
+
+def tip_start(obj):
+    return f"<b>{html.escape(obj.Label)}</b> ({obj.Name})"
+
+
+class Card(QtWidgets.QWidget):
+    """What the tree lies on. FreeCAD's stylesheet makes floating panels see-through, so this paints itself."""
+    floating = False
+
+    def paintEvent(self, event):
+        c = colors()
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.Antialiasing)
+        if self.floating:
+            p.setPen(QtGui.QPen(QtGui.QColor(c["edge"]), 1))
+            p.setBrush(QtGui.QColor(c["card"]))
+            p.drawRoundedRect(QtCore.QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
+        else:
+            p.fillRect(self.rect(), QtGui.QColor(c["card"]))
+
+
+class Search(QtWidgets.QLineEdit):
+    left = QtCore.Signal()
+
+    def event(self, event):
+        """Escape belongs to the field. It closes on release: a held key would go on to cancel the sketch."""
+        kinds = QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease
+        if event.type() in kinds and event.key() == Qt.Key_Escape:
+            event.accept()
+            if event.type() == QtCore.QEvent.KeyRelease and not event.isAutoRepeat():
+                self.left.emit()
+            return True
+        return super().event(event)
+
+
+class FeatureTree(QtWidgets.QWidget):
+    unwanted = QtCore.Signal()                 # the user wants FreeCAD's own tree back
+
+    def __init__(self, native):
+        super().__init__()
+        self.native = native
+        self.setObjectName("FeatureTreePanel")
+        self.outside = QtWidgets.QVBoxLayout(self)
+        self.outside.setSpacing(0)
+        self.masked = None                     # the floating panel with a hole in it
+        self.card = Card(self)
+        self.outside.addWidget(self.card)
+        col = QtWidgets.QVBoxLayout(self.card)
+        col.setContentsMargins(6, 4, 6, 6)
+        col.setSpacing(4)
+        self.filter = Search(self)
+        self.filter.setPlaceholderText("Filter")
+        self.filter.setClearButtonEnabled(True)
+        self.filter.textChanged.connect(self.apply_filter)
+        self.filter.hide()
+        self.filter.left.connect(lambda: self.search.setChecked(False))
+        self.tree = Tree(self)
+        self.tree.setStyleSheet("QTreeWidget { border: none; }")   # FreeCAD draws a frame around a floating one
+        self.tabs = QtWidgets.QTabBar(self)
+        self.tabs.setObjectName("FeatureTreeTabs")
+        self.tabs.setDrawBase(False)
+        self.tabs.setExpanding(False)
+        self.tabs.addTab("Features")
+        self.tabs.addTab("Properties")
+        self.tabs.setElideMode(Qt.ElideRight)
+        self.tabs.setUsesScrollButtons(False)
+        self.tabs.hide()
+        self.pages = QtWidgets.QStackedWidget(self)
+        self.title = QtWidgets.QLabel("Features", self)
+        self.title.setObjectName("FeatureTreeTitle")
+        self.search = self.header_button("Search", "Find a feature by its name", checkable=True)
+        self.search.toggled.connect(self.show_filter)
+        self.more = self.header_button("More", "More")
+        self.more.clicked.connect(self.more_menu)
+        self.arrow = self.header_button("Arrow", "Collapse", checkable=True)
+        self.arrow.toggled.connect(self.fold)
+        self.count = QtWidgets.QLabel(self)
+        self.count.setObjectName("FeatureTreeCount")
+        self.count.hide()
+        self.header = QtWidgets.QWidget(self)
+        header = QtWidgets.QHBoxLayout(self.header)
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(0)
+        header.addWidget(self.tabs)
+        header.addWidget(self.title)
+        header.addWidget(self.filter, 1000)
+        header.addWidget(self.count)
+        header.addStretch(1)
+        for b in (self.search, self.more, self.arrow):
+            header.addWidget(b)
+        first = QtWidgets.QWidget(self)
+        rows = QtWidgets.QVBoxLayout(first)
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(4)
+        rows.addWidget(self.tree)
+        self.pages.addWidget(first)
+        self.tabs.currentChanged.connect(self.turn_page)
+        self.properties = None                 # (widget, its former parent, its former place)
+        col.addWidget(self.header)
+        col.addWidget(self.pages)
+        self.eyes = self.tree.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
+        self.folder = find_icon("folder", "Group")
+        self.closed_docs = {}                  # document name -> {row key: expanded}
+        self.shown = set()                     # the selected features that the tree has unfolded for
+        self.doc_name = None
+        self.outline = None                    # what the document has, also where there is no row yet
+        self.waiting = {}                      # row key -> (object, names of it and those above it, dim)
+        self.opened = set()                    # the parts and assemblies that have an unfolded row
+        self.made = 0                          # rows since the last rebuild
+        self.found = 0                         # those of them that the filter has made
+        self.matches = set()                   # the objects with a match for the filter below them
+        self.busy = False
+        self.moving = False                    # a feature is being moved
+        self.rebuild_timer = self.once(60, self.rebuild)
+        self.touched = {"Visibility": set(), "Label": set()}    # names of objects whose rows are out of date
+        self.touch_timer = self.once(0, self.touch_up)
+        self.select_timer = self.once(30, self.selection_from_freecad)
+        self.edit_timer = self.once(30, self.mark_edited)
+        act = self.act = Actions(self)
+        t = self.tree
+        t.find = self.find
+        t.itemSelectionChanged.connect(self.selection_to_freecad)
+        t.itemDoubleClicked.connect(act.edit)
+        t.itemClicked.connect(act.clicked)
+        t.itemChanged.connect(act.renamed)
+        t.itemExpanded.connect(self.unfolded)
+        t.itemCollapsed.connect(self.remember)
+        t.customContextMenuRequested.connect(act.menu)
+        t.rolled.connect(act.roll)
+        t.moved.connect(act.move)
+        t.toggled.connect(act.toggle_selected)
+        t.unfold.connect(lambda: self.expand_all(filter(None, [t.currentItem()])))
+        t.swept.connect(act.show_swept)
+
+    # the header ---------------------------------------------------------------
+    def header_button(self, name, tip, checkable=False):
+        b = QtWidgets.QToolButton(self)
+        b.setObjectName("FeatureTree" + name)
+        b.setToolTip(tip)
+        b.setCheckable(checkable)
+        b.setAutoRaise(True)
+        b.setFocusPolicy(Qt.NoFocus)
+        b.setFixedSize(24, 24)
+        return b
+
+    def show_filter(self, on):
+        if on:
+            self.arrow.setChecked(False)
+            self.tabs.setCurrentIndex(0)
+        self.filter.setVisible(on)
+        self.fit_header()
+        if on:
+            self.filter.setFocus()
+        else:
+            self.filter.clear()
+            self.tree.setFocus()
+
+    def turn_page(self, index):
+        self.arrow.setChecked(False)
+        self.pages.setCurrentIndex(index)
+        self.fit_header()                      # the current tab is bold, so the names need another width
+
+    def fold(self, on):
+        """Leave only the header."""
+        self.pages.setVisible(not on)
+        self.outside.setAlignment(self.card, Qt.AlignTop if on else Qt.Alignment())
+        self.arrow.setToolTip("Expand" if on else "Collapse")
+        self.outside.activate()
+        self.let_through()
+        area = Gui.getMainWindow().centralWidget()
+        page = area.activeSubWindow() if on and self.card.floating and hasattr(area, "activeSubWindow") else None
+        if page and page.widget():
+            page.widget().setFocus()           # FreeCAD passes clicks beside the header on only without the focus
+
+    def fit_header(self):
+        """The search field takes the place of the names.
+
+        In a narrow panel the names matter more: search and the arrow move into the More menu.
+        """
+        searching = self.search.isChecked()
+        names = self.tabs if self.properties else self.title
+        self.tabs.setVisible(names is self.tabs and not searching)
+        self.title.setVisible(names is self.title and not searching)
+        self.count.setVisible(searching and bool(self.filter.text()))
+        # the tree stays in its place when the field replaces the names
+        self.header.setFixedHeight(max(26, self.tabs.sizeHint().height(), self.filter.sizeHint().height()))
+        room = self.card.width() - 12 - names.sizeHint().width()
+        for b in (self.search, self.arrow):
+            b.setVisible(room >= 72)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.outside.activate()
+        self.fit_header()
+        self.let_through()
+
+    def more_menu(self):
+        m = QtWidgets.QMenu(self)
+        if self.search.isHidden():
+            m.addAction("Close Search" if self.search.isChecked() else "Search", self.search.toggle)
+            m.addAction("Expand Panel" if self.arrow.isChecked() else "Collapse Panel", self.arrow.toggle)
+            m.addSeparator()
+        m.addAction("Expand All", self.expand_all)
+        m.addAction("Collapse All", self.tree.collapseAll)
+        m.addSeparator()
+        a = m.addAction("FreeCAD's Own Tree", lambda: self.unwanted.emit())
+        a.setToolTip("View > Blueslate > Feature Tree brings this one back")
+        m.addAction("Settings…", lambda: Gui.runCommand("Blueslate_Settings"))
+        m.popup(self.more.mapToGlobal(QtCore.QPoint(0, self.more.height())))
+        m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
+
+    def let_through(self):
+        """Cut the empty space below a folded card out of the floating panel.
+
+        FreeCAD makes a panel solid when the pointer rests on it, and clicks there would never reach the model.
+        """
+        try:
+            if self.masked:
+                self.masked.clearMask()
+            self.masked = None
+            overlay = self.overlay()
+            if overlay and self.isVisible() and self.arrow.isChecked():
+                space = self.outside.contentsMargins()
+                empty = self.rect().adjusted(0, space.top() + self.card.sizeHint().height() + space.bottom(), 0, 0)
+                empty.moveTopLeft(self.mapTo(overlay, empty.topLeft()))
+                overlay.setMask(QtGui.QRegion(-9999, -9999, 30000, 30000) - QtGui.QRegion(empty))
+                self.masked = overlay
+        except RuntimeError:                   # Qt has deleted one of them
+            self.masked = None
+
+    def overlay(self):
+        """The floating panel this is in, or None."""
+        w = self.parentWidget()
+        while w and w.metaObject().className() != "Gui::OverlayTabWidget":
+            w = w.parentWidget()
+        return w
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.let_through()
+
+    def showEvent(self, event):
+        """A card with space around it while the panel floats. A docked one fills its place."""
+        floating = bool(self.overlay())
+        space = 8 if floating else 0
+        self.outside.setContentsMargins(space, space, space, space)
+        self.card.floating = floating
+        super().showEvent(event)
+        QtCore.QTimer.singleShot(0, self.let_through)
+
+    # properties as a tab ----------------------------------------------------
+    def take_properties(self):
+        w = next((w for w in Gui.getMainWindow().findChildren(QtWidgets.QWidget)
+                  if w.metaObject().className() == "Gui::PropertyView"), None)
+        if self.properties or not w:
+            return
+        host = w.parentWidget()
+        in_splitter = isinstance(host, QtWidgets.QSplitter)
+        self.properties = (w, host, host.indexOf(w) if in_splitter else None, host.sizes() if in_splitter else None)
+        # a page of its own: FreeCAD shows this widget again when a tool closes, even on the other tab
+        self.page = QtWidgets.QWidget(self)
+        inside = QtWidgets.QVBoxLayout(self.page)
+        inside.setContentsMargins(0, 0, 0, 0)
+        inside.addWidget(w)
+        self.pages.addWidget(self.page)
+        w.show()
+        self.fit_header()
+
+    def return_properties(self):
+        if not self.properties:
+            return
+        w, host, index, sizes = self.properties
+        self.properties = None
+        self.tabs.setCurrentIndex(0)
+        self.fit_header()
+        if index is None:
+            host.layout().addWidget(w, 0, 0)
+        else:
+            host.insertWidget(index, w)
+            host.setSizes(sizes)
+        w.show()
+        self.pages.removeWidget(self.page)
+        self.page.deleteLater()
+
+    def once(self, ms, slot):
+        t = QtCore.QTimer(self, singleShot=True, interval=ms)
+        t.timeout.connect(slot)
+        return t
+
+    # building ---------------------------------------------------------------
+    def schedule(self):
+        self.rebuild_timer.start()
+
+    def touch(self, obj, prop):
+        """The eye or the label of an object has changed, which needs no rebuild. Rebuild when that isn't certain."""
+        name = obj.Name
+        if not self.outline or obj.Document.Name != self.doc_name or name in self.outline.foreign \
+                or prop == "Label" and (self.filter.text() or "Invalid" in obj.State or "Error" in obj.State):
+            return self.schedule()             # a label can change what the filter finds, and failures name it above
+        self.touched[prop].add(name)
+        if prop == "Visibility" and is_a(obj, "App::Origin"):
+            self.touched[prop].update(o.Name for o in obj.OriginFeatures)   # planes only show when their origin does
+        self.touch_timer.start()
+
+    def touch_up(self):
+        """Bring the eyes and labels in `touched` up to date. Several can change at once."""
+        eyes, labels = self.touched["Visibility"], self.touched["Label"]
+        self.touched = {"Visibility": set(), "Label": set()}
+        doc = App.listDocuments().get(self.doc_name)
+        found = {name: doc.getObject(name) for name in eyes | labels} if doc else {}
+        found = {name: obj for name, obj in found.items() if obj}    # without what was deleted since
+        for name in labels & found.keys():
+            self.outline.rename(found[name])
+        with self.quiet():
+            for item in self.items():
+                name, kind = item.data(0, NAME), item.data(0, KIND)
+                if name not in found or kind in ("bar", "material"):
+                    continue
+                obj = found[name]
+                if name in eyes and self.tree.has_eye(item):
+                    item.setIcon(1, self.eyes[0] if is_shown(obj) else self.eyes[1])
+                if name in labels:
+                    if kind != "plane":        # these don't show their labels
+                        item.setText(0, self.outline.line(obj).text)
+                    item.setData(0, LABEL, obj.Label)
+                    _, between, rest = item.toolTip(0).partition("<br>")
+                    item.setToolTip(0, tip_start(obj) + between + rest)
+
+    def doc(self):
+        """The document that the rows are from, or None once another one is active. Its objects can have the same names,
+        and the old rows stay until the next rebuild."""
+        doc = App.ActiveDocument
+        if (doc.Name if doc else None) != self.doc_name:
+            self.schedule()
+            return None
+        return doc
+
+    def rebuild(self):
+        if self.tree.dragging() or self.tree.state() == QtWidgets.QAbstractItemView.EditingState:
+            return self.schedule()
+        doc = App.ActiveDocument
+        # FreeCAD handles events during a recompute, so this can come in the middle of a change
+        if self.moving or doc and doc.Recomputing:
+            return self.schedule()
+        scroll = self.tree.verticalScrollBar().value() if doc and doc.Name == self.doc_name else 0
+        self.tree.setUpdatesEnabled(False)
+        try:
+            with self.quiet():
+                self.tree.clear()
+                self.waiting, self.opened, self.made, self.found, self.outline = {}, set(), 0, 0, None
+                self.doc_name = doc.Name if doc else None
+                if doc:
+                    self.outline = Outline(doc)
+                    self.fill(doc)
+        finally:
+            self.tree.setUpdatesEnabled(True)
+        self.apply_filter()
+        self.mark_edited()
+        self.tree.verticalScrollBar().setValue(scroll)
+        self.selection_from_freecad()
+
+    @contextlib.contextmanager
+    def quiet(self):
+        """Changes of the rows in here are the tree's own, and nothing that the user did."""
+        before, self.busy = self.busy, True
+        try:
+            yield
+        finally:
+            self.busy = before
+
+    @staticmethod
+    def tell_failures(item, labels):
+        """Name in the tooltip of a row what failed below it."""
+        if labels:
+            item.setData(0, FAILED, labels)
+            more = f" and {len(labels) - 5} more" if len(labels) > 5 else ""
+            text = "Failed inside: " + html.escape(", ".join(labels[:5])) + more
+            item.setToolTip(0, "<br>".join(filter(None, (item.toolTip(0), text))))
+
+    def row(self, parent, text, icon, name="", kind="", key="", expanded=False, dim=False):
+        self.made += 1
+        item = QtWidgets.QTreeWidgetItem(parent, [text])
+        item.setData(0, NAME, name)
+        item.setData(0, KIND, kind)
+        key = f"{parent.data(0, KEY) if isinstance(parent, QtWidgets.QTreeWidgetItem) else ''}/{key or name or text}"
+        item.setData(0, KEY, key)
+        if icon:
+            item.setIcon(0, QtGui.QIcon(icon.pixmap(16, 16, QtGui.QIcon.Disabled)) if dim else icon)
+        if dim:
+            item.setForeground(0, QtGui.QColor(colors()["dim"]))
+        item.setExpanded(self.closed_docs.get(self.doc_name, {}).get(key, expanded))
+        return item
+
+    def object_row(self, parent, line, dim=False, expanded=False):
+        obj = line.obj
+        suppressed = bool(getattr(obj, "Suppressed", False))
+        item = self.row(parent, line.text, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, line.kind,
+                        expanded=expanded, dim=dim or suppressed)
+        item.setData(0, LABEL, obj.Label)
+        tip = [tip_start(obj)]
+        if is_loose(obj):
+            tip.append("Not fully constrained")
+        if suppressed:
+            tip.append("Suppressed")
+        if dim:
+            tip.append("Rolled back")
+        if line.failed:
+            item.setForeground(0, QtGui.QColor(colors()["error"]))
+            tip.append(html.escape(obj.getStatusString()))
+        item.setToolTip(0, "<br>".join(tip))
+        if line.kind != "plane" and not is_a(obj, "Assembly::JointGroup"):   # these don't show their labels
+            item.setFlags(item.flags() | Qt.ItemIsEditable)
+        if hasattr(obj, "Visibility"):
+            item.setIcon(1, self.eyes[0] if is_shown(obj) else self.eyes[1])
+        return item
+
+    def fill(self, doc):
+        """The rows that can be seen. Those below a folded row come when it is unfolded."""
+        root = self.row(self.tree, doc.Label, Gui.getIcon("Document"), kind="doc", key="doc", expanded=True)
+        font = root.font(0)
+        font.setBold(True)
+        root.setFont(0, font)
+        tops = [self.outline.line(o, "body" if is_a(o, "PartDesign::Body") else "object") for o in self.outline.tops]
+        bodies = [line for line in tops if line.kind == "body"]
+        sheets = [line for line in tops if line.obj.TypeId in ("App::VarSet", "Spreadsheet::Sheet")]
+        for lines, text, icon, key in ((sheets, "Equations", find_icon("VarSet", "Std_VarSet"), "equations"),
+                                       (bodies, f"Solid Bodies ({len(bodies)})", self.folder, "bodies")):
+            if lines:
+                folder = self.row(root, text, icon, kind="folder", key=key)
+                for line in lines:
+                    self.object_row(folder, line)
+                self.tell_failures(folder, [line.obj.Label for line in lines if line.failed])
+        unfolded, failed = [], {}
+        for line in tops:
+            labels = self.outline.failed[line.obj]
+            failed.update(dict.fromkeys([line.obj.Label, *labels] if line.failed else labels))
+            if line in sheets:
+                continue
+            if line in bodies and len(bodies) == 1:
+                # a document with one body reads as one part, without an extra level
+                unfolded += self.fill_lines(root, line.obj, frozenset([line.obj.Name]), False)
+            else:
+                unfolded += self.branch(root, line, frozenset(), False, expanded=line in bodies)
+        self.tell_failures(root, list(failed))
+        self.open(*unfolded)
+
+    def fill_lines(self, parent, obj, above, dim):
+        """Make the rows below an object's, and return those of them that are unfolded and still need their own."""
+        unfolded = []
+        for line in self.outline.lines[obj]:
+            if line.kind == "material":
+                self.row(parent, line.text, find_icon("MaterialWorkbench", "Material"), obj.Name, "material",
+                         key=obj.Name + ":material")
+            elif line.kind == "bar":
+                item = self.row(parent, "", None, obj.Name, "bar", key=obj.Name + ":bar")
+                item.setFlags(Qt.ItemIsEnabled)
+                item.setToolTip(0, "Drag to roll the part back or forward")
+            elif line.kind == "plane":
+                self.object_row(parent, line)
+            elif line.obj.Name not in above:
+                unfolded += self.branch(parent, line, above, dim)
+        return unfolded
+
+    def branch(self, parent, line, above, dim, expanded=False):
+        """A row that can have rows below it. It gets an arrow for them, and they wait until it is unfolded."""
+        obj, dim = line.obj, dim or line.dim
+        if (is_a(obj, "Assembly::AssemblyObject") or is_a(obj, "App::Part")) and obj not in self.opened:
+            self.opened.add(obj)               # only once, or the rows of parts inside each other could double
+            expanded = True
+        item = self.object_row(parent, line, dim, expanded)
+        self.tell_failures(item, self.outline.failed.get(obj))
+        above = above | {obj.Name}
+        if not any(below.kind not in BRANCHES or below.obj.Name not in above for below in self.outline.lines[obj]):
+            return []
+        item.setChildIndicatorPolicy(QtWidgets.QTreeWidgetItem.ShowIndicator)
+        self.waiting[item.data(0, KEY)] = obj, above, dim and line.kind != "body"    # a body has its own bar
+        return [item] if item.isExpanded() else []
+
+    def waits(self, item):
+        """Whether the rows below this one are still to be made."""
+        return not item.childCount() and item.data(0, KEY) in self.waiting
+
+    def open(self, *items):
+        """Make the rows below these, and below those of them that are unfolded."""
+        todo = [item for item in items if self.waits(item)]
+        with self.quiet():
+            try:
+                while todo:
+                    item = todo.pop()
+                    todo += self.fill_lines(item, *self.waiting[item.data(0, KEY)])
+            except ReferenceError:             # an object was deleted, and the rebuild for it has not run yet
+                self.schedule()
+
+    def grow(self, items, wanted=None, limit=LIMIT):
+        """Make the rows below these level by level, or only those inside the `wanted` objects. Return whether the limit
+        was enough."""
+        end, todo = self.made + limit, collections.deque(items)
+        while todo:
+            item = todo.popleft()
+            if self.waits(item) and (wanted is None or self.waiting[item.data(0, KEY)][0] in wanted):
+                if self.made >= end:
+                    return False
+                self.open(item)
+            todo.extend(item.child(i) for i in range(item.childCount()))
+        return True
+
+    def unfolded(self, item):
+        """The user or Qt has unfolded a row."""
+        if self.busy:
+            return
+        if self.waits(item):
+            self.open(item)
+            if self.filter.text().strip():
+                self.hide_rows([(item.child(i), self.inherits(item)) for i in range(item.childCount())], unfold=False)
+            self.select_timer.start()
+        self.remember(item)
+
+    def expand_all(self, items=()):
+        """Unfold every row below these, or in the whole tree, until there are LIMIT new ones."""
+        items = list(items) or self.top_rows()
+        self.tree.setUpdatesEnabled(False)
+        try:
+            if not self.grow(items):
+                App.Console.PrintMessage(f"Blueslate: the feature tree makes up to {LIMIT} new rows at once.\n")
+            for item in [*items, *(row for item in items for row in below(item))]:
+                if item.childCount():
+                    item.setExpanded(True)
+        finally:
+            self.tree.setUpdatesEnabled(True)
+        if self.filter.text().strip():
+            self.apply_filter()
+        self.select_timer.start()
+
+    def reveal(self, names):
+        """Make a row for each of these objects, where the tree shows them first."""
+        found = {}                             # object -> its row, or the document's for a single body
+        for name in names:
+            row = self.tree.topLevelItem(0)
+            for obj in self.outline.way_to(name)[:-1]:
+                if obj not in found:
+                    rows = (row.child(i) for i in range(row.childCount()))
+                    found[obj] = next((r for r in rows if r.data(0, NAME) == obj.Name and r.data(0, KIND) in BRANCHES),
+                                      row)
+                    self.open(found[obj])
+                row = found[obj]
+
+    # helpers ----------------------------------------------------------------
+    def top_rows(self):
+        return [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+
+    def items(self):
+        return below(self.tree.invisibleRootItem())
+
+    def find(self, name):
+        doc = self.doc()
+        return doc.getObject(name) if doc and name else None
+
+    def object(self, item):
+        return self.find(item.data(0, NAME)) if item else None
+
+    def own_object(self, item):
+        """The object of a row, also while another document is active."""
+        doc = App.listDocuments().get(self.doc_name)
+        return doc.getObject(item.data(0, NAME)) if doc else None
+
+    def remember(self, item):
+        if not self.busy and not self.filter.text():
+            self.closed_docs.setdefault(self.doc_name, {})[item.data(0, KEY)] = item.isExpanded()
+
+    def apply_filter(self, *_):
+        text = self.filter.text().strip().lower()
+        self.matches, found = self.outline.search(text) if text and self.outline else (set(), 0)
+        if text:
+            before = self.made
+            self.grow(self.top_rows(), self.matches, LIMIT - self.found)
+            self.found += self.made - before
+            self.select_timer.start()
+        self.hide_rows([(row, False) for row in self.top_rows()])
+        if not text and getattr(self, "filtered", False):
+            self.schedule()                    # restores what was expanded before
+        self.filtered = bool(text)
+        self.count.setText(f"{found}" if self.card.width() < 260 else f"{found} found")
+        self.count.setToolTip(f"{found} found")
+        self.count.setVisible(self.search.isChecked() and bool(text))
+        if text:
+            self.arrow.setChecked(False)
+
+    def hide_rows(self, todo, unfold=True):
+        """Hide the rows that don't match. `todo` has rows, and whether a match above them keeps them."""
+        text = self.filter.text().strip().lower()
+        with self.quiet():
+            while todo:
+                item, inherited = todo.pop()
+                kind, inside = item.data(0, KIND), self.match_inside(item, text)
+                hit = inherited or text in item.text(0).lower()
+                item.setHidden(bool(text) and not inside and not (hit and kind != "bar"))
+                if text and inside and unfold and item.childCount():
+                    item.setExpanded(True)
+                inherit = hit and kind not in ("doc", "body")
+                todo.extend((item.child(i), inherit) for i in range(item.childCount()))
+
+    def match_inside(self, item, text):
+        """Whether something below a row matches, also if it has no row yet."""
+        if item.data(0, KIND) in ("doc", "folder"):
+            return any(text in row.text(0).lower() or self.match_inside(row, text)
+                       for row in (item.child(i) for i in range(item.childCount())) if row.data(0, KIND) != "bar")
+        return item.data(0, KEY) in self.waiting and self.waiting[item.data(0, KEY)][0] in self.matches
+
+    def inherits(self, item):
+        """Whether the filter shows the rows below this one because of its name, or one above it."""
+        text = self.filter.text().strip().lower()
+        while item and item.data(0, KIND) not in ("doc", "body"):
+            if text in item.text(0).lower():
+                return True
+            item = item.parent()
+        return False
+
+    # selection --------------------------------------------------------------
+    def selection_to_freecad(self):
+        if self.busy:
+            return
+        doc = self.doc()
+        if not doc:
+            return
+        self.busy = True
+        try:
+            Gui.Selection.clearSelection()
+            for item in self.tree.selectedItems():
+                obj = self.object(item)
+                if not obj or item.data(0, KIND) in ("bar", "material"):
+                    continue
+                path = getattr(obj, "Parents", None)
+                if path:                       # selects through the containing part or body
+                    Gui.Selection.addSelection(doc.Name, path[0][0].Name, path[0][1])
+                else:
+                    Gui.Selection.addSelection(doc.Name, obj.Name)
+        finally:
+            self.busy = False
+
+    def selection_from_freecad(self):
+        if self.busy or not self.doc():
+            return
+        chosen = {s.ObjectName for s in Gui.Selection.getSelectionEx()}
+        first, found = None, set()
+        with self.quiet():
+            missing = chosen and chosen - {item.data(0, NAME) for item in self.items()
+                                           if item.data(0, KIND) not in ("bar", "material")}
+            if missing:
+                self.reveal(missing)
+            for item in self.items():
+                on = item.data(0, NAME) in chosen and item.data(0, KIND) not in ("bar", "material")
+                feature = self.doc_name, item.data(0, NAME)
+                if on:
+                    found.add(feature)
+                if item.isSelected() != on:
+                    item.setSelected(on)
+                    if on and not first and feature not in self.shown:
+                        first = item
+            if first:
+                self.tree.scrollToItem(first)  # unfolds the rows above it
+        self.shown = found                     # not again after a rebuild: the user may have folded them since
+        while first and first.parent():
+            first = first.parent()
+            self.remember(first)
+
+    def mark_edited(self):
+        """Look up what is open for editing. FreeCAD's signal comes before the document knows."""
+        try:
+            opened = Gui.ActiveDocument.getInEdit() if Gui.ActiveDocument else None
+            shown = opened and opened.Object.Document.Name == self.doc_name
+            self.tree.editing = opened.Object.Name if shown else None
+        except (AttributeError, ReferenceError, RuntimeError):
+            self.tree.editing = None
+        self.tree.viewport().update()
