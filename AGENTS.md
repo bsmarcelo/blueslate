@@ -22,6 +22,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
 | `blueslate_settings.py` | The settings page, and what must run when a setting changes |
 | `blueslate_prefs.py` | The settings as they are stored: defaults, limits, reading and writing, and whether a Blueslate theme is active. Imports no other module |
+| `blueslate_commands.py` | The commands that switch one setting. They are disabled under a stock theme |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |

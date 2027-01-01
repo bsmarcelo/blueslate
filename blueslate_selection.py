@@ -11,6 +11,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
+from blueslate_commands import Toggle
 from blueslate_panels import VIEWER, CloseWatcher, busy, free_rect
 from blueslate_ribbon import CommandButton
 from blueslate_shortcuts import actions_of
@@ -303,20 +304,6 @@ class Toolbar(QtCore.QObject):
         QtCore.QTimer.singleShot(0, trigger)
 
 
-# the off switch ------------------------------------------------------------------
-class ToggleSelectionToolbar:
-    def GetResources(self):
-        return {"MenuText": "Selection Toolbar", "ToolTip": "Shows common commands beside a clicked face, edge, plane "
-                "or sketch", "Checkable": prefs.read("SelectionToolbar")}
-
-    def IsActive(self):
-        return True
-
-    def Activated(self, state=0):
-        prefs.write("SelectionToolbar", bool(state))
-        update()
-
-
 _toolbar = None
 
 
@@ -333,5 +320,7 @@ def update():
 
 
 def register():
-    Gui.addCommand("Blueslate_ToggleSelectionToolbar", ToggleSelectionToolbar())
+    Gui.addCommand("Blueslate_ToggleSelectionToolbar", Toggle(
+        "Selection Toolbar", "Shows common commands beside a clicked face, edge, plane or sketch", "SelectionToolbar",
+        update))
     QtCore.QTimer.singleShot(0, update)

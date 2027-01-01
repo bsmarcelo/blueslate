@@ -12,6 +12,7 @@ from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
 import blueslate_reorder
+from blueslate_commands import Toggle, tick
 
 Qt = QtCore.Qt
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
@@ -1255,11 +1256,7 @@ def rearrange():
 
 def set_wanted(on):
     prefs.write("FeatureTree", bool(on))
-    try:
-        for a in Gui.Command.get("Blueslate_ToggleFeatureTree").getAction():
-            a.setChecked(bool(on))
-    except Exception:
-        pass
+    tick("ToggleFeatureTree", bool(on))
     changed()
 
 
@@ -1268,18 +1265,7 @@ def changed():
     QtCore.QTimer.singleShot(0, update)
 
 
-class ToggleFeatureTree:
-    def GetResources(self):
-        return {"MenuText": "Feature Tree", "ToolTip": "Shows the Blueslate feature tree instead of FreeCAD's own",
-                "Checkable": prefs.read("FeatureTree")}
-
-    def IsActive(self):
-        return True
-
-    def Activated(self, state=0):
-        set_wanted(state)
-
-
 def register():
-    Gui.addCommand("Blueslate_ToggleFeatureTree", ToggleFeatureTree())
+    Gui.addCommand("Blueslate_ToggleFeatureTree", Toggle(
+        "Feature Tree", "Shows the Blueslate feature tree instead of FreeCAD's own", "FeatureTree", changed))
     QtCore.QTimer.singleShot(0, update)

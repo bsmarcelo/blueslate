@@ -13,6 +13,7 @@ import FreeCADGui as Gui
 from PySide import QtCore
 
 import blueslate_prefs as prefs
+from blueslate_commands import Toggle
 
 CLOSE = 1e-4                                   # mm
 CUTS = ("PartDesign::Pocket", "PartDesign::Groove", "PartDesign::Hole")
@@ -338,17 +339,6 @@ def relink(feature, base, edges):
 
 
 # the off switch -----------------------------------------------------------------------
-class ToggleReorder:
-    def GetResources(self):
-        return {"MenuText": "Reorder by Dragging", "ToolTip": "Lets you drag features to another place in the feature "
-                "tree", "Checkable": wanted()}
-
-    def IsActive(self):
-        return True
-
-    def Activated(self, state=0):
-        prefs.write("ReorderFeatures", bool(state))
-
-
 def register():
-    Gui.addCommand("Blueslate_ToggleReorder", ToggleReorder())
+    Gui.addCommand("Blueslate_ToggleReorder", Toggle(
+        "Reorder by Dragging", "Lets you drag features to another place in the feature tree", "ReorderFeatures"))
