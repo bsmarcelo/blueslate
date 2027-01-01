@@ -68,6 +68,8 @@ SCENARIOS = [
     scenario("kept_toolbar", layout="floating-separate", phases=3),
     scenario("kept_toolbar[light]", layout="docked-combined", theme="Blueslate Light", phases=3),
     *(scenario(f"workbench_tabs[{wb}]", workbench=wb + "Workbench") for wb in ("CAM", "Sketcher", "PartDesign")),
+    scenario("whole_tabs", layout="docked-combined"),
+    scenario("whole_tabs[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("tab_wheel", layout="docked-combined"),
     scenario("tab_wheel[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("tree_structure"),

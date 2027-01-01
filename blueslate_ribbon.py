@@ -312,6 +312,18 @@ class Drop(QtWidgets.QFrame):
 WHEEL_STEP = 120                               # in Qt's units
 
 
+class TabsEdge(QtWidgets.QWidget):
+    """Hides a tab that is only partly in view. It takes the clicks there, but leaves the wheel to the tabs."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("RibbonTabsEdge")
+        self.setAttribute(Qt.WA_StyledBackground)
+
+    def mousePressEvent(self, event):
+        event.accept()
+
+
 class WorkbenchTabs(QtWidgets.QTabBar):
     """A tab bar that asks for room again whenever its tabs change width.
 
@@ -323,9 +335,34 @@ class WorkbenchTabs(QtWidgets.QTabBar):
         super().__init__(parent)
         self.currentChanged.connect(self.remeasure)
         self.turned = 0                        # parts of a wheel step
+        self.edges = TabsEdge(self), TabsEdge(self)
 
     def remeasure(self, *_):
         self.updateGeometry()
+
+    def paintEvent(self, event):
+        self.cover()                           # Qt says nothing when it scrolls, but always paints
+        super().paintEvent(event)
+
+    def cover(self):
+        """Show only whole tabs, or what there is if not even one fits."""
+        start, end = 0, self.width()
+        arrows = [b.geometry() for b in self.findChildren(QtWidgets.QToolButton) if b.isVisible()]
+        if arrows and self.isRightToLeft():
+            start = max(a.right() + 1 for a in arrows)
+        elif arrows:
+            end = min(a.left() for a in arrows)
+        # Qt can leave out a pixel at either side, which is empty anyway
+        whole = [r for r in map(self.tabRect, range(self.count())) if r.left() >= start - 1 and r.right() <= end]
+        gaps = (0, 0), (0, 0)
+        if arrows and whole:
+            first, last = min(r.left() for r in whole), max(r.right() for r in whole) + 1
+            gaps = (start, first), (last, end)
+        for edge, (left, right) in zip(self.edges, gaps):
+            place = QtCore.QRect(left, 0, max(right - left, 0), self.height())
+            if edge.geometry() != place:
+                edge.setGeometry(place)
+            edge.setVisible(not place.isEmpty())
 
     def wheelEvent(self, event):
         """Scroll the tabs, if they don't all fit. Qt would mark the next tab, but its workbench would not open."""

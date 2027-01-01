@@ -19,6 +19,8 @@ All notable changes to Blueslate are listed here. The format follows
 - The feature tree stays as it is when you edit a feature. Rows that a click on the model had unfolded folded up again,
   and rows that you had folded opened again around a selected feature (#66).
 - A folded row of the feature tree is marked when a feature inside it failed, and its tooltip names the feature (#64).
+- In a narrow window the ribbon shows only whole workbench tabs. The one at the edge was cut in the middle of its name,
+  beside a torn edge, and the arrows that scroll the tabs could hardly be seen (#73).
 
 ## [0.0.15] - 2026-12-30
 

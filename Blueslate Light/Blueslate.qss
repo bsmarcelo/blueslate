@@ -2952,6 +2952,15 @@ QFrame#RibbonDrop { background-color: @PrimaryColor; border: none; border-bottom
 QToolBar QToolButton#RibbonMore { padding: 4px 16px 4px 8px; color: @BlueslateDimTextColor; border-radius: 6px; }
 QLineEdit#RibbonSearch { padding: 4px 8px; }
 QTabBar#RibbonTabs::tab:top { padding: 5px 11px; margin: 2px 1px; }
+QTabBar#RibbonTabs::tear { width: 0px; image: none; }
+QTabBar#RibbonTabs::scroller { width: 40px; }
+#RibbonTabsEdge { background-color: @PrimaryColor; }
+QTabBar#RibbonTabs QToolButton { background: transparent; border: none; border-radius: 6px; margin: 2px 0px; }
+QTabBar#RibbonTabs QToolButton:hover:enabled { background-color: @GeneralBackgroundHoverColor; }
+QTabBar#RibbonTabs QToolButton::left-arrow, QTabBar#RibbonTabs QToolButton::right-arrow { width: 16px; height: 16px; }
+QTabBar#RibbonTabs QToolButton::left-arrow:enabled { image: url(qss:blueslate_images/tabs-left-@BlueslateVariant.svg); }
+QTabBar#RibbonTabs QToolButton::right-arrow:enabled { image: url(qss:blueslate_images/tabs-right-@BlueslateVariant.svg); }
+QTabBar#RibbonTabs QToolButton::left-arrow:disabled, QTabBar#RibbonTabs QToolButton::right-arrow:disabled { image: none; }
 QTabBar#mdiAreaTabBar { qproperty-drawBase: 0; }
 
 /* Shortcut box (blueslate_shortcuts.py) */
