@@ -8,6 +8,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
+from blueslate_window import overlays
 
 Qt = QtCore.Qt
 QUICK = ("File", "Edit", "Clipboard")          # small buttons left of the tabs
@@ -619,9 +620,8 @@ class Ribbon(QtCore.QObject):
 
     def place_document_tabs(self):
         """Above the view, unless a panel floating at the left or top would cover them."""
-        covered = any(w.metaObject().className() == "Gui::OverlayTabWidget" and w.count()
-                      and w.objectName() in ("OverlayLeft", "OverlayTop")
-                      for w in self.mw.findChildren(QtWidgets.QTabWidget))
+        found = overlays(self.mw)
+        covered = any(found[name].count() for name in ("OverlayLeft", "OverlayTop") if name in found)
         self.set_document_tabs(QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North)
 
     def build(self):

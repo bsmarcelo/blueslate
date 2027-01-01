@@ -12,6 +12,7 @@ All notable changes to Blueslate are listed here. The format follows
   used to multiply the rows: 28 objects could give over 16,000. Expand All and the filter make up to 2,000 new rows at
   once (#106).
 - Hiding, showing or renaming a feature no longer rebuilds the whole feature tree (#107).
+- Blueslate uses much less processor time while FreeCAD is idle: about 0.1% of one core instead of 5% (#108).
 - Under one of FreeCAD's themes, Blueslate loads only its menu and what it has to clean up. The rest follows when you
   choose a Blueslate theme, without a restart (#103).
 - If a part of Blueslate can't be loaded, the Report view says so and the parts that don't need it still work (#103).

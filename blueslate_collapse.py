@@ -12,6 +12,7 @@ import blueslate_panels
 import blueslate_prefs as prefs
 import blueslate_ribbon
 from blueslate_panels import busy, overlay_of
+from blueslate_window import docks, find_dock, overlays, splitter_of
 
 Qt = QtCore.Qt
 AREAS = {"OverlayLeft": Qt.LeftDockWidgetArea, "OverlayRight": Qt.RightDockWidgetArea}
@@ -30,7 +31,7 @@ def recorded(name):
 def give_back(window):
     """Show docked panels that are still hidden from an earlier session."""
     for name in AREAS:
-        for d in filter(None, (window.findChild(QtWidgets.QDockWidget, n) for n in recorded(name))):
+        for d in filter(None, (find_dock(window, n) for n in recorded(name))):
             d.show()
         prefs.PARAM.RemString(record_key(name))
 
@@ -58,7 +59,7 @@ class Fold(QtCore.QObject):
         self.opened = False                    # but the user wants to see them
         self.veiled = False                    # the floating panel is hidden here
         self.docked = 0                        # the width of the docked panels while the window kept its size
-        self.panel = window.findChild(QtWidgets.QTabWidget, name)   # FreeCAD never deletes it
+        self.panel = overlays(window).get(name)
         self.button = Button(window)
         self.button.clicked.connect(self.toggle)
         for w in (self.panel, self.mdi):
@@ -82,8 +83,8 @@ class Fold(QtCore.QObject):
 
     def docks(self):
         """The docked panels, also hidden ones."""
-        return [d for d in self.window.findChildren(QtWidgets.QDockWidget, options=Qt.FindDirectChildrenOnly)
-                if not d.isFloating() and self.window.dockWidgetArea(d) == self.area]
+        return [d for d in docks(self.window) if d.parentWidget() is self.window and not d.isFloating()
+                and self.window.dockWidgetArea(d) == self.area]
 
     def shown_docks(self):
         return [d for d in self.docks() if not d.isHidden()]
@@ -92,7 +93,7 @@ class Fold(QtCore.QObject):
         return bool(dock) and (overlay_of(dock) is self.overlay() if overlay_of(dock) else dock in self.docks())
 
     def holds_tool(self):
-        return busy() and self.holds(self.window.findChild(QtWidgets.QDockWidget, "Tasks"))
+        return busy() and self.holds(find_dock(self.window, "Tasks"))
 
     def hides_itself(self):
         """FreeCAD's own modes for hiding a floating panel. Its default at the right is to show it only for a tool."""
@@ -103,7 +104,7 @@ class Fold(QtCore.QObject):
     def place(self):
         """What is where, whether it is visible or not."""
         overlay = self.overlay()
-        split = blueslate_panels.splitter_of(overlay) if overlay else None
+        split = splitter_of(overlay) if overlay else None
         return (tuple(split.widget(i).objectName() for i in range(split.count())) if split else (),
                 self.hides_itself(), tuple(sorted(d.objectName() for d in self.docks())))
 
@@ -182,7 +183,7 @@ class Fold(QtCore.QObject):
             return
         if blueslate_panels.one_panel() and blueslate_panels._panels:
             blueslate_panels._panels.arrange(busy())
-        split = blueslate_panels.splitter_of(self.panel)
+        split = splitter_of(self.panel)
         for i in range(split.count()):         # changing the workbench hides them one by one
             split.widget(i).show()
         self.panel.show()
@@ -208,7 +209,7 @@ class Fold(QtCore.QObject):
         names = recorded(self.name)
         if not names:
             return
-        docks = [d for d in (self.window.findChild(QtWidgets.QDockWidget, n) for n in names) if d]
+        docks = [d for d in (find_dock(self.window, n) for n in names) if d]
         prefs.PARAM.RemString(record_key(self.name))
         for d in docks:
             d.show()

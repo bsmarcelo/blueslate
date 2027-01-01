@@ -17,6 +17,7 @@ from PySide import QtCore, QtWidgets
 import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_tree
+from blueslate_window import find_dock, forget_docks, overlays, splitter_of, watch_docks
 
 Qt = QtCore.Qt
 VIEWER = "Gui::View3DInventorViewer"
@@ -48,24 +49,11 @@ def overlay_of(dock):
     return w
 
 
-def splitter_of(overlay):
-    return next((s for s in overlay.findChildren(QtWidgets.QSplitter)
-                 if s.metaObject().className() == "Gui::OverlaySplitter"), None)
-
-
 def in_use(dock):
     """Whether a panel is part of the user's layout, although it can be collapsed now."""
     collapsed = ",".join(prefs.PARAM.GetString("Collapsed" + side, "") for side in ("OverlayLeft", "OverlayRight"))
     return dock.toggleViewAction().isChecked() or overlay_of(dock) is not None \
         or dock.objectName() in collapsed.split(",")
-
-
-def find_dock(mw, *names):
-    for n in names:
-        d = mw.findChild(QtWidgets.QDockWidget, n)
-        if d:
-            return d
-    return None
 
 
 def alive(port):
@@ -83,8 +71,8 @@ def free_rect(port):
     mw = Gui.getMainWindow()
     full = port.rect()
     free = QtCore.QRect(full)
-    for tabs in mw.findChildren(QtWidgets.QTabWidget):
-        if tabs.metaObject().className() != "Gui::OverlayTabWidget" or not tabs.isVisible() or not tabs.count():
+    for tabs in overlays(mw).values():
+        if not tabs.isVisible() or not tabs.count():
             continue
         split = splitter_of(tabs)
         shown = [split.widget(i).objectName() for i, s in enumerate(split.sizes()) if s] if split else []
@@ -205,6 +193,7 @@ class Panels(QtCore.QObject):
                 a.triggered.connect(self.fitted)   # runs after FreeCAD's own fit, which is synchronous
                 self.fits.append(a)
         self.attach()
+        watch_docks(mw)
         restore_hidden(self.mw)
         self.look.start()
 
@@ -223,6 +212,7 @@ class Panels(QtCore.QObject):
         blueslate_tree.set_properties(False)
         self.arrange(False, stacked=True)
         restore_hidden(self.mw)
+        forget_docks()
 
     def halt(self):
         self.glide = None
@@ -392,7 +382,7 @@ class Panels(QtCore.QObject):
     def late(self):
         """Whether the panel at the right isn't at the view's edge yet. FreeCAD moves it 200 ms after a resize, or
         later if something else happens meanwhile."""
-        panel = self.mw.findChild(QtWidgets.QTabWidget, "OverlayRight")
+        panel = overlays(self.mw).get("OverlayRight")
         if not panel or not panel.count() or not panel.isVisible():
             return False
         gap = App.ParamGet("User parameter:BaseApp/MainWindow/DockWindows/OverlayRight").GetInt("Offset3", 0)
