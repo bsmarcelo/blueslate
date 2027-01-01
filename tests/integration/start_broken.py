@@ -53,7 +53,7 @@ def main():
     wait(500)
 
     apply_theme("FreeCAD Dark")                # a change of theme doesn't try, or report, it again
-    check(not ribbon_shown() and by_class("Gui::TreePanel").isVisible(), "FreeCAD's interface is not back")
+    wait_until(lambda: not ribbon_shown() and by_class("Gui::TreePanel").isVisible(), "FreeCAD's interface to be back")
     apply_theme(OPTIONS["theme"])
     wait_until(ribbon_shown, "the ribbon to come back")
     check(report().count(f"{BROKEN} could not be loaded") == 1, "Reported again after a change of theme")
