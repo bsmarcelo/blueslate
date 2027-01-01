@@ -6,10 +6,13 @@
   <date>2027-01-01</date>
   <maintainer>Marcelo Batista</maintainer>
   <license file="LICENSE">LGPL-2.1-or-later</license>
+  <license file="LICENSE-MIT-palette">MIT</license>
   <url type="repository" branch="main">https://github.com/bsmarcelo/blueslate</url>
   <url type="readme">https://github.com/bsmarcelo/blueslate/blob/main/README.md</url>
   <url type="bugtracker">https://github.com/bsmarcelo/blueslate/issues</url>
   <icon>resources/icons/blueslate.svg</icon>
+  <freecadmin>26.3.0</freecadmin>
+  <pythonmin>3.11</pythonmin>
   <content>
     <preferencepack>
       <name>Blueslate Dark</name>

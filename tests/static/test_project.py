@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""The version numbers agree, and links between documents lead somewhere."""
+"""The version numbers and limits agree, and links between documents lead somewhere."""
 import re
 import unittest
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from project import ROOT, files, name, read
+from project import ROOT, THEMES, files, name, read
 
 NS = "{https://wiki.freecad.org/Package_Metadata}"
 
@@ -19,10 +19,21 @@ class Versions(unittest.TestCase):
         newest = max(released, key=lambda v: tuple(map(int, v.split("."))))
         self.assertEqual(versions, [newest] * 3)
 
+    def test_package_and_packs_have_the_same_limits(self):
+        """FreeCAD checks only the package's own limit before it runs InitGui.py."""
+        package = ET.parse(ROOT / "package.xml").getroot()
+        least = package.findtext(NS + "freecadmin")
+        self.assertRegex(least or "", r"^\d+\.\d+\.\d+$")
+        self.assertRegex(package.findtext(NS + "pythonmin") or "", r"^\d+\.\d+$")
+        packs = package.findall(f"{NS}content/{NS}preferencepack")
+        self.assertEqual([p.findtext(NS + "freecadmin") for p in packs], [least] * len(THEMES))
+
     def test_files_named_in_the_package_exist(self):
         package = ET.parse(ROOT / "package.xml").getroot()
-        named = [e.get("file") for e in package.iter(NS + "license")] + [e.text for e in package.iter(NS + "icon")]
-        self.assertEqual([f for f in named if f and not (ROOT / f).is_file()], [])
+        licences = [e.get("file") for e in package.iter(NS + "license")]
+        self.assertEqual(set(licences), {p.name for p in ROOT.glob("LICENSE*")})
+        icons = [e.text for e in package.iter(NS + "icon")]
+        self.assertEqual([f for f in licences + icons if not (ROOT / f).is_file()], [])
 
 
 class Links(unittest.TestCase):
