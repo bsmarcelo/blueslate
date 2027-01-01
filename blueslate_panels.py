@@ -17,6 +17,7 @@ from PySide import QtCore, QtWidgets
 import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_tree
+from blueslate_logic import Rect, Size, reframe
 from blueslate_window import Views, alive, find_dock, forget_docks, overlays, splitter_of, watch_docks
 
 Qt = QtCore.Qt
@@ -130,20 +131,12 @@ class Camera:
 def move_view(view, port_size, old, new_size, new):
     """Return (camera, position, size) that shows in `new` what `old` showed.
 
-    old and new are free rectangles in views of port_size and new_size. The camera's size covers the
-    view's shorter side S, so one pixel is u = size / S. Keeping the free area's shorter side showing
-    the same length needs u' = u * min(w, h) / min(w', h'), and size' = size * (u' S') / (u S).
+    old and new are free rectangles in views of port_size and new_size.
     """
     cam = Camera(view)
-    u = cam.per_pixel(port_size)
-    u2 = u * min(old.width(), old.height()) / min(new.width(), new.height())
-    size = cam.size * (u2 * min(new_size.width(), new_size.height())) / (u * min(port_size.width(), port_size.height()))
-
-    def offset(rect, size):                    # from the view's centre, y upwards
-        return (rect.x() + rect.width() / 2 - size.width() / 2, size.height() / 2 - rect.y() - rect.height() / 2)
-    ax, ay = offset(old, port_size)
-    bx, by = offset(new, new_size)
-    pos = cam.pos + cam.x * (ax * u - bx * u2) + cam.y * (ay * u - by * u2)
+    size, right, up = reframe(cam.size, cam.per_pixel(port_size), Size(*port_size.toTuple()), Rect(*old.getRect()),
+                              Size(*new_size.toTuple()), Rect(*new.getRect()))
+    pos = cam.pos + cam.x * right + cam.y * up
     if not cam.ortho:
         pos = pos + cam.back * (size - cam.focal)
     return cam, pos, size

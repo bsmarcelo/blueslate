@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """What the static tests share."""
 import pathlib
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKIP = {".git", ".cache", "output", "__pycache__"}
 THEMES = ("Blueslate Dark", "Blueslate Light")
+sys.path.insert(0, str(ROOT))                  # for blueslate_logic, which needs no FreeCAD
 
 
 def files(*suffixes):

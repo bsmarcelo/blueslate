@@ -33,7 +33,7 @@ MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.p
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
            "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
            "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py", "blueslate_start.py",
-           "blueslate_window.py",
+           "blueslate_window.py", "blueslate_logic.py",
            "Blueslate Dark", "Blueslate Light", "resources")
 
 BROKEN = "broken by tests/run.py"               # the error that a scenario puts into one module
