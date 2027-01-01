@@ -57,6 +57,8 @@ SCENARIOS = [
     scenario("search_groups"),
     scenario("search_focus", layout="docked-combined"),
     scenario("search_focus[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("sketch_label", layout="docked-combined"),
+    scenario("sketch_label[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),
