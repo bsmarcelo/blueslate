@@ -4,7 +4,7 @@
   <description>Dark and light themes for FreeCAD 26.3: slate panels, blue accent, dark application bar, matching icons, a ribbon, a feature tree and smooth zoom.</description>
   <version>0.0.18</version>
   <date>2027-01-01</date>
-  <maintainer>Marcelo Batista</maintainer>
+  <maintainer email="marcelosb2027@gmail.com">Marcelo Batista</maintainer>
   <license file="LICENSE">LGPL-2.1-or-later</license>
   <license file="LICENSE-MIT-palette">MIT</license>
   <url type="repository" branch="main">https://github.com/bsmarcelo/blueslate</url>
