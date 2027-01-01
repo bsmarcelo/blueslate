@@ -24,6 +24,7 @@ PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "
 BRANCHES = "step", "object", "body"            # the kinds of rows that can have rows below them
 WATCHED = {"Group", "Tip", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
+AT_ONCE, PIECE, REST = 25, 10, 100             # ms: to check a place during a drag, each time, and after a pause
 LIMIT = 2000                                   # new rows that Expand All or the filter makes at most
 COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552",
                        soft="#2a466e"),
@@ -319,6 +320,11 @@ class Tree(QtWidgets.QTreeWidget):
         self.pressed = None                    # (feature name, position) until the drag begins
         self.feature = None                    # the row of the feature being dragged
         self.reasons = {}                      # feature name to go behind -> why not
+        self.check = None                      # what was found out about the feature so far
+        self.asked = self.checking = None      # the place being checked, and the steps that are left
+        self.hovered = None                    # (pointer, place) at the last move
+        self.rest = QtCore.QTimer(self, singleShot=True)
+        self.rest.timeout.connect(self.rested)
         self.editing = None                    # name of the object that is open for editing
         self.eyes = None                       # icons for shown and hidden
         self.eye = None                        # (feature name, whether to show it, y) after a press on an eye
@@ -442,16 +448,24 @@ class Tree(QtWidgets.QTreeWidget):
         if not self.feature:
             self.feature = next((r for r in below(self.invisibleRootItem()) if r.data(0, KIND) == "step"
                                  and r.data(0, NAME) == self.pressed[0]), None)
-            self.reasons = {}
+            self.reasons, self.check, self.asked, self.checking = {}, None, None, None
             if not self.feature:               # deleted since the press
                 self.pressed = None
                 return
         place = self.place_for(pos)
-        reason = None
-        if place:
-            if place[1] not in self.reasons:
-                self.reasons[place[1]] = self.why_not(place[1])
-            reason = self.reasons[place[1]]
+        if place and place[1] not in self.reasons:
+            if place[1] != self.asked:
+                self.asked, self.checking = place[1], self.check_place(place[1])
+                self.go_on(AT_ONCE)
+            self.rest.start(REST)              # what takes longer waits until the pointer rests
+        else:
+            self.rest.stop()
+        self.show_place(pos, place)
+
+    def show_place(self, pos, place):
+        """Draw the line where the feature would go, unless it is known that it can't."""
+        self.hovered = pos, place
+        reason = self.reasons.get(place[1]) if place else None
         self.target = place if place and not reason else None
         self.viewport().setCursor(Qt.ClosedHandCursor if self.target or not place else Qt.ForbiddenCursor)
         if reason:
@@ -462,17 +476,42 @@ class Tree(QtWidgets.QTreeWidget):
             QtWidgets.QToolTip.hideText()
         self.viewport().update()
 
-    def why_not(self, after):
-        feature = self.find(self.feature.data(0, NAME))
+    def rested(self):
+        """Go on with the check in short pieces, so that the pointer stays smooth. The drop checks everything again."""
+        if not self.feature or not self.checking:
+            return
+        self.go_on(PIECE)
+        if self.checking:
+            self.rest.start(0)
+        else:
+            self.show_place(*self.hovered)
+
+    def go_on(self, ms):
+        """Do a part of the check, for about this long."""
+        clock = QtCore.QElapsedTimer()
+        clock.start()
+        while self.checking and not clock.hasExpired(ms):
+            if next(self.checking, "done") == "done":
+                self.checking = None
+
+    def check_place(self, after):
+        """Find out in steps why the feature can't go there, and put it into `reasons`. None means that it can."""
+        feature, reason = self.find(self.feature.data(0, NAME)), None
         if not feature:
-            return "The feature is gone."
-        if any(r.isHidden() for r in below(self.invisibleRootItem())):
-            return "Clear the filter first."   # the line would skip the features that it hides
-        try:
-            return blueslate_reorder.refusal(feature, self.find(after) if after else None)
-        except Exception as e:                 # not sure that it is safe
-            App.Console.PrintWarning(f"Blueslate: can't check a move of {feature.Label}: {e}\n")
-            return "Blueslate can't tell whether this is safe."
+            reason = "The feature is gone."
+        elif any(r.isHidden() for r in below(self.invisibleRootItem())):
+            reason = "Clear the filter first."     # the line would skip the features that it hides
+        else:
+            try:
+                self.check = self.check or blueslate_reorder.Check(feature)
+                yield from self.check.steps(self.find(after) if after else None)
+                reason = blueslate_reorder.blocked()
+            except blueslate_reorder.Refused as e:
+                reason = str(e)
+            except Exception as e:             # not sure that it is safe
+                App.Console.PrintWarning(f"Blueslate: can't check a move of {self.feature.text(0)}: {e}\n")
+                reason = "Blueslate can't tell whether this is safe."
+        self.reasons[after] = reason
 
     def place_for(self, pos):
         """(row to draw the line under, name of the feature to go behind), or None if that changes nothing."""
@@ -503,7 +542,8 @@ class Tree(QtWidgets.QTreeWidget):
             self.viewport().setCursor(Qt.ArrowCursor)
             self.viewport().update()
             self.target = None
-        self.feature = self.pressed = None
+        self.rest.stop()
+        self.feature = self.pressed = self.check = self.checking = None
 
     def landing(self, item, pos):
         """Where the bar would go: just below the last solid feature at or above the pointer."""

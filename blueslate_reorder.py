@@ -123,15 +123,21 @@ def on_edge(edge, other):
     return sum(other.distToShape(Part.Vertex(p))[0] < CLOSE for p in points(edge))
 
 
-def same(a, b):
-    """Whether two vertices, edges or faces are the same one, which may have been trimmed or extended."""
+def surroundings(part):
+    """The box that a part must touch to be the same as this one."""
+    box = App.BoundBox(part.BoundBox)
+    box.enlarge(CLOSE)
+    return box
+
+
+def same(a, b, box=None):
+    """Whether two vertices, edges or faces are the same one, which may have been trimmed or extended. `box` is the
+    surroundings of `a`, for comparing it with many others."""
     if a.ShapeType != b.ShapeType:
         return False
     if a.ShapeType == "Vertex":
         return a.Point.distanceToPoint(b.Point) < CLOSE
-    box = App.BoundBox(a.BoundBox)
-    box.enlarge(CLOSE)
-    if not box.intersect(b.BoundBox):
+    if not (box or surroundings(a)).intersect(b.BoundBox):
         return False
     if a.ShapeType == "Edge":
         if a.Degenerated or b.Degenerated or a.Curve.TypeId != b.Curve.TypeId:
@@ -142,10 +148,17 @@ def same(a, b):
     return False
 
 
+def compare(shape, old):
+    """Go through the parts of a shape, and give the name of each that is the same as an old one, or None."""
+    parts = {"Vertex": shape.Vertexes, "Edge": shape.Edges, "Face": shape.Faces}[old.ShapeType]
+    box = surroundings(old)
+    for i, part in enumerate(parts, 1):
+        yield f"{old.ShapeType}{i}" if same(old, part, box) else None
+
+
 def matching(shape, old):
     """The names of the parts of a shape that are the same as an old one."""
-    parts = {"Vertex": shape.Vertexes, "Edge": shape.Edges, "Face": shape.Faces}[old.ShapeType]
-    return [f"{old.ShapeType}{i}" for i, part in enumerate(parts, 1) if same(old, part)]
+    return [name for name in compare(shape, old) if name]
 
 
 def element(obj, name):
@@ -165,12 +178,11 @@ def new_order(body, feature, after):
     return order
 
 
-def maker(feature, old, order):
-    """The first feature whose result has this edge or face."""
+def find_maker(feature, old, order):
+    """Look for the first feature whose result has this edge or face. Gives None after each part that isn't it."""
     for o in order[:order.index(feature)]:
-        if matching(o.Shape, old):
-            return o
-    return None
+        for name in compare(o.Shape, old):
+            yield o if name else None
 
 
 def dress_up_names(feature):
@@ -187,47 +199,97 @@ def blocked():
 def refusal(feature, after):
     """Why a feature can't go behind another one (None is the start of the body), or None if it can."""
     try:
-        check_order(feature, after)
+        for _ in Check(feature).steps(after):
+            pass
     except Refused as e:
         return str(e)
     return blocked()
 
 
-def check_order(feature, after):
-    body = body_of(feature)
-    doc = feature.Document
-    if not body or feature not in solids(body):
-        raise Refused("Only features of a body can be moved.")
-    if feature not in active(body) or after and after not in active(body):
-        raise Refused("Drag the rollback bar below the feature first.")
-    if not doc.UndoMode or doc.RecomputesFrozen:
-        raise Refused("This needs undo and recomputing to be on.")
-    old, order = solids(body), new_order(body, feature, after)
-    if old[0].isDerivedFrom("PartDesign::FeatureBase") and (feature is old[0] or not after):
-        raise Refused(f"{old[0].Label} is what the body starts from, so it stays first.")
-    broken = next((o for o in body.Group if not o.isValid()), None)
-    if broken:
-        raise Refused(f"{broken.Label} has an error. Repair it first.")
-    first = order[0]
-    if is_dress_up(first) or first.isDerivedFrom("PartDesign::Transformed") or first.TypeId in CUTS \
-            or "Subtractive" in first.TypeId or first.isDerivedFrom("PartDesign::Boolean"):
-        raise Refused(f"{first.Label} needs a solid to work on, so it can't be first.")
-    for o in order:
-        lost = set(old[:old.index(o)]) - set(order[:order.index(o)])
-        if not lost:
-            continue
-        for need, user in needed_solids(o, body).items():
-            if need in lost:
-                through = "" if user is o else f" through {user.Label}"
-                raise Refused(f"{o.Label} needs {need.Label}{through}, so it can't come before it.")
-        for name in dress_up_names(o) if is_dress_up(o) else []:
+class Check:
+    """Finds out whether a feature can go to different places while nothing else changes, as during a drag.
+
+    Comparing shapes can take seconds in a body with many features. So it is done in small steps, and what was found for
+    one place counts for the others.
+    """
+
+    def __init__(self, feature):
+        self.feature, self.body = feature, body_of(feature)
+        self.needed = {}                       # feature -> needed_solids of it, or why it can't be told
+        self.sources = {}                      # (feature, name of an edge or face) -> where that comes from
+        self.searches = {}                     # the same for those still being looked for
+
+    def steps(self, after):
+        """Raise Refused if the feature can't go there. The caller can pause after each step, or leave it at that.
+
+        What the features use takes little time and comes first. Then come the edges and faces."""
+        old, order = self.orders(after)
+        behind = []                            # (a feature, what would no longer be before it)
+        for o in order:
+            lost = set(old[:old.index(o)]) - set(order[:order.index(o)])
+            if not lost:
+                continue
+            behind.append((o, lost))
+            for need, user in self.needs(o).items():
+                if need in lost:
+                    through = "" if user is o else f" through {user.Label}"
+                    raise Refused(f"{o.Label} needs {need.Label}{through}, so it can't come before it.")
+            yield
+        for o, lost in behind:
+            for name in dress_up_names(o) if is_dress_up(o) else []:
+                yield from self.look_for(o, name, old)
+                source = self.sources[o, name]
+                if not source:
+                    raise Refused(f"It isn't clear where {o.Label} gets its {name} from.")
+                if source in lost:
+                    kind = "a face" if name.startswith("Face") else "an edge"
+                    raise Refused(f"{o.Label} uses {kind} of {source.Label}, so it can't come before it.")
+
+    def orders(self, after):
+        """The features as they are, and as they would be. Refuses what no order can change."""
+        feature, body, doc = self.feature, self.body, self.feature.Document
+        if not body or feature not in solids(body):
+            raise Refused("Only features of a body can be moved.")
+        if feature not in active(body) or after and after not in active(body):
+            raise Refused("Drag the rollback bar below the feature first.")
+        if not doc.UndoMode or doc.RecomputesFrozen:
+            raise Refused("This needs undo and recomputing to be on.")
+        old, order = solids(body), new_order(body, feature, after)
+        if old[0].isDerivedFrom("PartDesign::FeatureBase") and (feature is old[0] or not after):
+            raise Refused(f"{old[0].Label} is what the body starts from, so it stays first.")
+        broken = next((o for o in body.Group if not o.isValid()), None)
+        if broken:
+            raise Refused(f"{broken.Label} has an error. Repair it first.")
+        first = order[0]
+        if is_dress_up(first) or first.isDerivedFrom("PartDesign::Transformed") or first.TypeId in CUTS \
+                or "Subtractive" in first.TypeId or first.isDerivedFrom("PartDesign::Boolean"):
+            raise Refused(f"{first.Label} needs a solid to work on, so it can't be first.")
+        return old, order
+
+    def needs(self, o):
+        if o not in self.needed:
+            try:
+                self.needed[o] = needed_solids(o, self.body)
+            except Refused as e:
+                self.needed[o] = e
+        if isinstance(self.needed[o], Refused):
+            raise self.needed[o]
+        return self.needed[o]
+
+    def look_for(self, o, name, order):
+        """Find the source of an edge or face, and go on where an earlier search was left."""
+        if (o, name) in self.sources:
+            return
+        if (o, name) not in self.searches:
             shape = element(o.Base[0], name)
-            source = maker(o, shape, old) if shape else None
-            if not source:
-                raise Refused(f"It isn't clear where {o.Label} gets its {name} from.")
-            if source in lost:
-                kind = "a face" if name.startswith("Face") else "an edge"
-                raise Refused(f"{o.Label} uses {kind} of {source.Label}, so it can't come before it.")
+            self.searches[o, name] = find_maker(o, shape, order) if shape else iter(())
+        for source in self.searches[o, name]:
+            if source:
+                break
+            yield
+        else:
+            source = None
+        self.sources[o, name] = source
 
 
 # the move --------------------------------------------------------------------------

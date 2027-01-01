@@ -126,13 +126,13 @@ def check_links():
 def check_unsafe():
     """Whatever goes wrong in the middle, nothing is left behind."""
     doc = block("Unsafe")
-    original = reorder.check_order
-    reorder.check_order = lambda *_: None      # as if the check before had missed it
+    original = reorder.Check.steps
+    reorder.Check.steps = lambda *_: iter(())      # as if the check before had missed it
     try:
         refuses(doc, "Rim", "Pad", "Rim")
         refuses(doc, "PocketA", "Rim", "Rim")
     finally:
-        reorder.check_order = original
+        reorder.Check.steps = original
     relink = reorder.relink
 
     def wrong(feature, base, edges):           # another edge, on which the fillet works as well

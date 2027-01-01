@@ -13,6 +13,8 @@ All notable changes to Blueslate are listed here. The format follows
   once (#106).
 - Hiding, showing or renaming a feature no longer rebuilds the whole feature tree (#107).
 - Blueslate uses much less processor time while FreeCAD is idle: about 0.1% of one core instead of 5% (#108).
+- Dragging a feature stays smooth in a body with many features. Whether its edges allow a place is now checked when the
+  pointer rests, and always again before the move. It could freeze FreeCAD for seconds (#109).
 - Under one of FreeCAD's themes, Blueslate loads only its menu and what it has to clean up. The rest follows when you
   choose a Blueslate theme, without a restart (#103).
 - If a part of Blueslate can't be loaded, the Report view says so and the parts that don't need it still work (#103).

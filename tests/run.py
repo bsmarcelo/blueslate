@@ -167,6 +167,7 @@ SCENARIOS = [
     scenario("reorder_drag", layout="docked-combined"),
     scenario("reorder_drag[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("reorder_file", layout="docked-combined", phases=2),
+    scenario("reorder_rest", layout="docked-combined"),
     scenario("reversible[floating-combined]", layout="floating-combined", theme=None),
     scenario("reversible[docked-separate]", layout="docked-separate", theme=None),
 ]
