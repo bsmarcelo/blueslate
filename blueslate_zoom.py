@@ -6,16 +6,15 @@ zoom code still does the work and its zoom step, direction and Sketcher handling
 Zooming out, the pivot moves from the cursor s towards the view centre c: c + (1 - k)(s - c).
 """
 import math
-import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_panels
 import blueslate_prefs as prefs
+from blueslate_window import Views
 
 Qt = QtCore.Qt
 VIEW = prefs.group("View")
-VIEWER = "Gui::View3DInventorViewer"
 NOTCH = 120                                    # one wheel click, in Qt's units
 
 
@@ -31,20 +30,9 @@ def drift():
     return prefs.read("ZoomDrift") / 100
 
 
-class CloseWatcher:
-    """Stops at once when a document closes: FreeCAD crashes if a dying view gets a scroll."""
-
-    def __init__(self, stop):
-        self.stop = stop
-
-    def slotDeletedDocument(self, doc):
-        self.stop()
-
-
 class Zoomer(QtCore.QObject):
     def __init__(self, parent):
         super().__init__(parent)
-        self.ports = []
         self.port = None                       # the 3D view being zoomed
         self.pending = 0.0                     # scroll units still to replay
         self.tau = 40.0
@@ -53,38 +41,11 @@ class Zoomer(QtCore.QObject):
         self.timer = QtCore.QTimer(self, interval=8)
         self.timer.setTimerType(Qt.PreciseTimer)
         self.timer.timeout.connect(self.tick)
-        self.mdi = parent.findChild(QtWidgets.QMdiArea)
-        self.mdi.subWindowActivated.connect(self.attach)
-        self.closing = CloseWatcher(self.stop)
-        App.addDocumentObserver(self.closing)
-        self.attach()
-
-    def attach(self, *_):
-        for view in self.mdi.findChildren(QtWidgets.QGraphicsView):
-            port = view.viewport()
-            if view.metaObject().className() == VIEWER and port not in self.ports:
-                port.installEventFilter(self)
-                port.destroyed.connect(self.gone)
-                self.ports.append(port)
-
-    def gone(self, *_):
-        """A 3D view closes. Qt says so before its Python object knows, so look a little later."""
-        self.stop()
-        QtCore.QTimer.singleShot(0, self.forget)
-
-    def forget(self):
-        self.ports = [port for port in self.ports if blueslate_panels.alive(port)]
+        self.views = Views(self, parent, self.stop, view_closed=self.stop)
 
     def detach(self):
         self.stop()
-        App.removeDocumentObserver(self.closing)
-        self.mdi.subWindowActivated.disconnect(self.attach)
-        for port in self.ports:
-            try:
-                port.removeEventFilter(self)
-            except RuntimeError:               # that view is already closed
-                pass
-        self.ports = []
+        self.views.detach()
 
     def stop(self, *_):
         self.timer.stop()

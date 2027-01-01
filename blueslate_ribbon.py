@@ -867,6 +867,12 @@ def shut_groups():
         _ribbon.drop.shut()
 
 
+def place_document_tabs():
+    """Keep them where the ribbon has them, if it is shown."""
+    if _ribbon and _ribbon.bar:
+        _ribbon.place_document_tabs()
+
+
 def set_form(form):
     """How much of the ribbon to show: FULL, ROW or TABS. blueslate_compact.py decides when."""
     global _form

@@ -11,9 +11,10 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
-from blueslate_panels import VIEWER, CloseWatcher, alive, busy, free_rect
+from blueslate_panels import busy, free_rect
 from blueslate_ribbon import CommandButton
 from blueslate_shortcuts import actions_of
+from blueslate_window import Views
 
 Qt = QtCore.Qt
 DELAY = 250                                    # ms after the click
@@ -169,47 +170,22 @@ class Toolbar(QtCore.QObject):
 
     def __init__(self, window):
         super().__init__(window)
-        self.window, self.bar, self.ports, self.handle = window, None, [], None
+        self.window, self.bar, self.handle = window, None, None
         self.pressed = self.click = None       # (port, position, camera)
         self.soon = QtCore.QTimer(self, singleShot=True, interval=DELAY)
         self.soon.timeout.connect(self.open)
         self.watch = QtCore.QTimer(self, interval=40)
         self.watch.timeout.connect(self.follow)
         self.mdi = window.findChild(QtWidgets.QMdiArea)
-        self.mdi.subWindowActivated.connect(self.attach)
-        self.closing = CloseWatcher(self.close)
-        App.addDocumentObserver(self.closing)
+        self.mdi.subWindowActivated.connect(self.close)
+        self.views = Views(self, window, self.close, view_closed=self.close)
         Gui.Selection.addObserver(self)
-        self.attach()
-
-    def attach(self, *_):
-        self.close()
-        for view in self.mdi.findChildren(QtWidgets.QGraphicsView):
-            port = view.viewport()
-            if view.metaObject().className() == VIEWER and port not in self.ports:
-                port.installEventFilter(self)
-                port.destroyed.connect(self.gone)
-                self.ports.append(port)
-
-    def gone(self, *_):
-        """A 3D view closes. Qt says so before its Python object knows, so look a little later."""
-        self.close()
-        QtCore.QTimer.singleShot(0, self.forget)
-
-    def forget(self):
-        self.ports = [port for port in self.ports if alive(port)]
 
     def detach(self):
         self.close()
         Gui.Selection.removeObserver(self)
-        App.removeDocumentObserver(self.closing)
-        self.mdi.subWindowActivated.disconnect(self.attach)
-        for port in self.ports:
-            try:
-                port.removeEventFilter(self)
-            except RuntimeError:               # that view is already closed
-                pass
-        self.ports = []
+        self.mdi.subWindowActivated.disconnect(self.close)
+        self.views.detach()
 
     # a new selection closes the bar. This runs for every edge selected, so it does nothing else.
     def addSelection(self, *_):

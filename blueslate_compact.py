@@ -90,8 +90,7 @@ class Side:
                      if w.metaObject().className() == "Gui::OverlaySizeGrip"), None) if panel else None
         if not grip or self.width() == width:
             return
-        if blueslate_panels._panels:
-            blueslate_panels._panels.hold()    # keeps the model centred beside the panel
+        blueslate_panels.hold()                # keeps the model centred beside the panel
         x = width - 1 if self.name == "OverlayLeft" else panel.width() - width
         QtCore.QMetaObject.invokeMethod(grip, "dragMove", Qt.DirectConnection,
                                         QtCore.Q_ARG(QtCore.QPoint, panel.mapToGlobal(QtCore.QPoint(x, 0))))
@@ -179,8 +178,8 @@ class Compact(QtCore.QObject):
         for f in rest:
             f.collapsed = f.name in chosen
             f.opened = f.opened and f.collapsed
-        if any(f.stale() for f in rest) and blueslate_panels._panels:
-            blueslate_panels._panels.hold()    # the model moves to the middle of the new free area
+        if any(f.stale() for f in rest):
+            blueslate_panels.hold()            # the model moves to the middle of the new free area
         for f in rest:
             f.apply()
 

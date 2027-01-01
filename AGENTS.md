@@ -25,7 +25,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_prefs.py` | The settings as they are stored: defaults, limits, reading and writing, and whether a Blueslate theme is active. Imports no other module |
 | `blueslate_commands.py` | All commands. They exist under any theme, but are disabled under a stock one |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
-| `blueslate_window.py` | FreeCAD's floating panels and docks, remembered so that the modules don't search the whole window several times a second |
+| `blueslate_window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |
 | `docs/images/` | Screenshots used by the README |
@@ -163,6 +163,8 @@ visual. Say plainly what was not tested; so far that is Windows, macOS and physi
 - Python 3.11, four spaces, lines up to 120 characters, `snake_case`, classes in `CamelCase`
 - Each module starts with `# SPDX-License-Identifier: LGPL-2.1-or-later` and a docstring saying what it does
 - Comments explain why, not what
+- A module uses only the public names of another, and imports never go in a circle. `listeners` tells the importing
+  module that something changed
 - Interface text in English, short, in sentence case. Menu entries use title case, like FreeCAD's.
 - Preferences live in `BaseApp/Preferences/Mod/Blueslate`. A setting has its default in `blueslate_prefs.py` and nowhere
   else. Use `read` and `write` there, which store a default as no value.

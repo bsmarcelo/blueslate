@@ -20,9 +20,9 @@ def watchers():
 def check_views(when):
     for name, watcher in watchers().items():
         # a busy computer deletes the view a little later
-        wait_until(lambda w=watcher: len(w.ports) == len(App.listDocuments()),
+        wait_until(lambda w=watcher: len(w.views.ports) == len(App.listDocuments()),
                    f"{name} to watch as many views as there are documents, {when}", 5)
-        check(not App.listDocuments() or port() in watcher.ports, f"{when}: {name} doesn't watch the open view")
+        check(not App.listDocuments() or port() in watcher.views.ports, f"{when}: {name} doesn't watch the open view")
 
 
 def main():

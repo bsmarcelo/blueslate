@@ -6,7 +6,6 @@ which is only hidden and comes back with one click.
 import collections
 import contextlib
 import html
-import sys
 
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -1447,6 +1446,12 @@ class EditWatcher:
 _panel = None
 _watcher = None
 _edit_watcher = None
+listeners = []                                 # run after the tree was put into its panel or taken out
+
+
+def tell():
+    for run in listeners:
+        run()
 
 
 def native_tree():
@@ -1519,7 +1524,7 @@ def update():
         Gui.addDocumentObserver(_edit_watcher)
         Gui.Selection.addObserver(_watcher)
         _panel.schedule()
-        rearrange()
+        tell()
     elif not on and _panel:
         _panel.native.show()
         keep_focus(_panel, _panel.native.findChild(QtWidgets.QTreeView) or _panel.native)
@@ -1532,7 +1537,7 @@ def update():
         _panel.hide()
         _panel.deleteLater()
         forget()
-        rearrange()
+        tell()
     elif _panel:
         _panel.schedule()                      # the theme's colours may have changed
 
@@ -1544,12 +1549,6 @@ def forget():
         Gui.Selection.removeObserver(_watcher)
         Gui.removeDocumentObserver(_edit_watcher)
     _panel = _watcher = _edit_watcher = None
-
-
-def rearrange():
-    panels = sys.modules.get("blueslate_panels")   # it imports this module, and may have failed to load
-    if panels and panels._panels:
-        panels._panels.reset()
 
 
 def set_wanted(on):
