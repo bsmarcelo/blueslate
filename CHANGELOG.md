@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a tool from the feature tree stays on the document. With docked panels it could jump to the Start page if that
+  was still open, such as after a double-click on a Part Cut (#94).
+
 ## [0.0.17] - 2027-01-01
 
 ### Fixed
