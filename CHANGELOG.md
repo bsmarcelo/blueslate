@@ -20,6 +20,7 @@ All notable changes to Blueslate are listed here. The format follows
   and rows that you had folded opened again around a selected feature (#66).
 - Labels of two lines in the ribbon are whole. Letters such as g and p lost their tails, and with larger text in the
   system's settings more was cut (#63).
+- A folded row of the feature tree is marked when a feature inside it failed, and its tooltip names the feature (#64).
 
 ## [0.0.15] - 2026-12-30
 
