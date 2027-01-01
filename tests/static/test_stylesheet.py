@@ -34,7 +34,7 @@ class Stylesheet(unittest.TestCase):
                 values = parameters(theme)
                 wanted = set(re.findall(r"qss:(blueslate_images/[^)\"'\s]+)", qss(theme)))
                 self.assertGreater(len(wanted), 10)
-                paths = (re.sub(r"@([A-Za-z0-9]+)", lambda m: values[m[1]], w) for w in wanted)
+                paths = (re.sub(r"@([A-Za-z0-9]+)", lambda m, values=values: values[m[1]], w) for w in wanted)
                 self.assertEqual(sorted(p for p in paths if not (ROOT / theme / p).is_file()), [])
 
 

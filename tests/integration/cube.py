@@ -30,7 +30,7 @@ def rgb(packed):
 
 
 def mix(top, bottom, alpha):
-    return [t * alpha + b * (1 - alpha) for t, b in zip(top, bottom)]
+    return [t * alpha + b * (1 - alpha) for t, b in zip(top, bottom, strict=True)]
 
 
 def contrast(one, two):
@@ -50,7 +50,7 @@ def corner():
 
 
 def near(one, two):
-    return all(abs(a - b) <= 4 for a, b in zip(one, two))
+    return all(abs(a - b) <= 4 for a, b in zip(one, two, strict=True))
 
 
 def check_drawn(name, state, face, text):

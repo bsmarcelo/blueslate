@@ -44,7 +44,7 @@ def main():
 
     for name in WORKBENCHES:
         workbench(name + "Workbench")
-        wait_until(lambda: Gui.activeWorkbench().name() == name + "Workbench", name)
+        wait_until(lambda name=name: Gui.activeWorkbench().name() == name + "Workbench", name)
         wait(800)
         shot(name)
         check(groups().isVisible(), f"{name}: no ribbon")

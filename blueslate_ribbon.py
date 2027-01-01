@@ -232,7 +232,7 @@ class Groups(QtWidgets.QWidget):
         self.fit()
 
     def fit(self):
-        for group, level in zip(self.groups, fit_groups(self.widths, self.width(), _form != FULL)):
+        for group, level in zip(self.groups, fit_groups(self.widths, self.width(), _form != FULL), strict=False):
             group.set_level(level)
 
     def resizeEvent(self, event):
@@ -360,7 +360,7 @@ class WorkbenchTabs(QtWidgets.QTabBar):
         if arrows and whole:
             first, last = min(r.left() for r in whole), max(r.right() for r in whole) + 1
             gaps = (start, first), (last, end)
-        for edge, (left, right) in zip(self.edges, gaps):
+        for edge, (left, right) in zip(self.edges, gaps, strict=False):
             place = QtCore.QRect(left, 0, max(right - left, 0), self.height())
             if edge.geometry() != place:
                 edge.setGeometry(place)

@@ -42,10 +42,13 @@ That also comes with `pip install pyside6-essentials`, as `pyside6-lrelease`.
 ```bash
 python3 tests/run.py static
 python3 tools/build.py --check
+pipx run ruff==0.17.8 check
+python3 tests/run.py smoke --freecad /path/to/freecad
 python3 tests/run.py integration --freecad /path/to/freecad
 ```
 
-The integration tests have run on Linux only.
+`smoke` is a part of the integration tests that takes about 5 minutes. It also runs on every pull request. The
+integration tests have run on Linux only.
 
 ## Open a pull request
 

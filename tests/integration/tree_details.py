@@ -63,7 +63,9 @@ def main():
 
     # dragging over the eyes, there and back, also when the pointer skips rows
     from blueslate_tree_outline import is_shown
-    shown = lambda: [is_shown(o) for o in (first, middle, last)]
+
+    def shown():
+        return [is_shown(o) for o in (first, middle, last)]
     check(shown() == [False] * 3, f"The planes start as {shown()}")
     undo = doc.UndoCount
     sweep(first.Name, last.Name, steps=1)

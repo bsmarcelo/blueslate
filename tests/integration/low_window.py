@@ -76,7 +76,7 @@ def limits():
     for h, wanted in ((900, 0), (600, 0), (599, 1), (639, 1), (640, 0), (580, 1), (460, 1), (459, 2), (499, 2),
                       (500, 1), (459, 2), (640, 0), (440, 2), (639, 1), (900, 0)):
         height(h)
-        wait_until(lambda: form() == wanted, f"form {wanted} at a height of {h}", 3)
+        wait_until(lambda wanted=wanted: form() == wanted, f"form {wanted} at a height of {h}", 3)
         wait(100)
         check(form() == wanted, f"The ribbon changes again at a height of {h}")
     height(900, 1000)

@@ -137,13 +137,19 @@ FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather tha
 ```bash
 python3 tests/run.py static          # seconds, no FreeCAD needed
 python3 tools/build.py --check       # the generated files match their sources
-python3 tests/run.py integration     # FreeCAD 26.3, about 15 minutes
+uvx ruff@0.17.8 check                # or pipx run ruff==0.17.8 check
+python3 tests/run.py smoke           # FreeCAD 26.3, about 5 minutes
+python3 tests/run.py integration     # all scenarios
 ```
 
 `run.py` looks for `freecad` on `PATH`; otherwise pass `--freecad PATH` or set `FREECAD`. It gives each scenario a new
 temporary profile, never the user's own, and uses `xvfb-run` when there is no display (`--headless` forces it). `-k NAME`
 runs some scenarios, `--keep` keeps their logs and screenshots in `tests/output/`. Without a system install,
 `micromamba create -n freecad -c conda-forge freecad=26.3 python=3.12` needs about 5 GB.
+
+Every pull request runs these, but for the full integration tests, which run once a week and on demand. `pyproject.toml`
+has Ruff's rules and its version. Its limit for complexity is today's highest value: lower it when you can, and never
+raise it. Don't let Ruff reformat the code.
 
 A change in behaviour needs a scenario in `tests/integration/` and an entry in `SCENARIOS` in `tests/run.py`. A scenario
 calls `run(main)` from `harness.py`. Never weaken a test to make it pass.
@@ -266,7 +272,7 @@ To release version `X.Y.Z`:
 1. Set the version in all three places in `package.xml`, and in the README's "Early release" note.
 2. In `CHANGELOG.md`, rename **Unreleased** to `[X.Y.Z] - YYYY-MM-DD` and add a new empty **Unreleased** section.
 3. Update the screenshots if the interface changed.
-4. Run the three checks above.
+4. Run all the checks above.
 5. Commit as `chore: release X.Y.Z`, then tag `vX.Y.Z`.
 6. Push the tag. The release workflow checks the versions, builds `Blueslate.zip` and makes a draft release with the
    changelog section as its description, marked as a pre-release below 1.0.0.

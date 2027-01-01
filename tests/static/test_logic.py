@@ -45,14 +45,14 @@ class Camera(unittest.TestCase):
                                    (Rect(300, 0, 400, 800), Size(501, 1203), Rect(0, 7, 501, 1100))):
             with self.subTest(old=old, new=new):
                 size, right, up = reframe(80, 80 / 800, VIEW, old, new_view, new)
-                for before, after in zip(seen(80, VIEW, old), seen(size, new_view, new, right, up)):
+                for before, after in zip(seen(80, VIEW, old), seen(size, new_view, new, right, up), strict=True):
                     self.assertAlmostEqual(before, after)
 
     def test_back_again(self):
         beside, narrow = Rect(300, 0, 700, 800), Size(700, 800)
         size, right, up = reframe(80, 0.1, VIEW, beside, narrow, Rect(300, 0, 400, 800))
         again = reframe(size, size / 700, narrow, Rect(300, 0, 400, 800), VIEW, beside)
-        for value, wanted in zip((again[0], right + again[1], up + again[2]), (80, 0, 0)):
+        for value, wanted in zip((again[0], right + again[1], up + again[2]), (80, 0, 0), strict=True):
             self.assertAlmostEqual(value, wanted)
 
 

@@ -3,6 +3,7 @@
 
 python3 tests/run.py static                  checks that need no FreeCAD
 python3 tests/run.py integration             scenarios inside FreeCAD 26.3
+python3 tests/run.py smoke                   the few of them that run on every pull request
 python3 tests/run.py integration -k zoom     only the scenarios whose name contains "zoom"
 
 Each scenario gets a new profile and its own FreeCAD process. Failed ones leave their log and
@@ -146,7 +147,7 @@ SCENARIOS = [
     scenario("fit_panels[light]", layout="floating-combined", theme="Blueslate Light"),
     *(scenario(f"one_panel[{x}]", layout=x) for x in LAYOUTS),
     *(scenario(f"document_tab[{x}]", layout=x, theme=theme)
-      for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2)),
+      for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2, strict=True)),
     scenario("shortcut_box", layout="floating-combined", workbench="TechDrawWorkbench"),
     scenario("shortcut_box[light]", layout="docked-separate", theme="Blueslate Light",
              workbench="TechDrawWorkbench"),
@@ -159,7 +160,7 @@ SCENARIOS = [
     scenario("low_window[light]", layout="floating-separate", theme="Blueslate Light", width=300),
     scenario("compact_restart", layout="floating-combined", phases=4, width=568),
     *(scenario(f"{name}[{x}]", layout=x, theme=theme, width=300) for name in ("collapse", "collapse_tools")
-      for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2)),
+      for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2, strict=True)),
     *(scenario(f"{name}[right]", layout="floating-combined", width=300, right="Model,Tasks,", plain=True)
       for name in ("collapse", "collapse_tools")),
     scenario("collapse_restart[floating]", layout="floating-combined", phases=4, width=300),
@@ -180,6 +181,9 @@ SCENARIOS = [
     scenario("reversible[floating-combined]", layout="floating-combined", theme=None),
     scenario("reversible[docked-separate]", layout="docked-separate", theme=None),
 ]
+
+# Each covers much of Blueslate. Together they take about 5 minutes.
+SMOKE = ("theme", "tree_structure", "tree_references", "reorder_moves", "one_panel", "reversible")
 
 
 # the profile ---------------------------------------------------------------
@@ -354,7 +358,7 @@ def integration(args):
     args.freecad = args.freecad or os.environ.get("FREECAD") or shutil.which("freecad") or shutil.which("FreeCAD")
     if not args.freecad:
         sys.exit("FreeCAD was not found. Pass --freecad PATH or set the FREECAD variable.")
-    cases = [c for c in SCENARIOS if not args.k or args.k in c.name]
+    cases = [c for c in SCENARIOS if (not args.k or args.k in c.name) and (args.group != "smoke" or c.script in SMOKE)]
     if not cases:
         sys.exit(f"No scenario contains {args.k!r}")
     failed = []
@@ -378,7 +382,7 @@ def static():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("group", choices=("static", "integration"))
+    parser.add_argument("group", choices=("static", "integration", "smoke"))
     parser.add_argument("-k", help="only scenarios whose name contains this")
     parser.add_argument("--freecad", help="the FreeCAD program (default: the FREECAD variable, then PATH)")
     parser.add_argument("--addon", type=pathlib.Path, default=ROOT, help="test this copy of the add-on")

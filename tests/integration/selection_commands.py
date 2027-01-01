@@ -159,7 +159,7 @@ def check_sketches_and_planes():
     doc = new_document("Flat")
     body = doc.addObject("PartDesign::Body", "Body")
     corners = [V(10, 10, 0), V(30, 10, 0), V(30, 30, 0), V(10, 30, 0)]
-    square = [Part.LineSegment(a, b) for a, b in zip(corners, corners[1:] + corners[:1])]
+    square = [Part.LineSegment(a, b) for a, b in zip(corners, corners[1:] + corners[:1], strict=True)]
     sketch = add_sketch(body, "Square", square)
     doc.recompute()
     empty = [c for c in SKETCH if c != "PartDesign_Pocket"]
