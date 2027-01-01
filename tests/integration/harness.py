@@ -320,14 +320,14 @@ def log_ratio(before, after):
 
 
 # the feature tree ----------------------------------------------------------
-NAME, KIND = Qt.UserRole, Qt.UserRole + 1     # what blueslate_tree_rows stores in a row
+NAME, KIND = Qt.UserRole, Qt.UserRole + 1     # what tree_rows.py stores in a row
 
 
 def rows(parent=None):
     """The tree's rows below `parent`, top to bottom. The tree makes those below a folded row when it is unfolded, so
     ask it for all of them first."""
     if not parent and feature_tree():
-        from freecad.Blueslate import blueslate_tree
+        from freecad.Blueslate import tree as blueslate_tree
         blueslate_tree._panel.grow(blueslate_tree._panel.top_rows())
     parent = parent or feature_tree().invisibleRootItem()
     for i in range(parent.childCount()):

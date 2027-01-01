@@ -5,7 +5,7 @@ import traceback
 import FreeCAD as App
 
 try:
-    from . import blueslate_start
-    blueslate_start.run()
+    from . import start
+    start.run()
 except Exception:                              # FreeCAD says nothing at all if a module is missing
     App.Console.PrintError(f"Blueslate could not start.\n{traceback.format_exc()}")

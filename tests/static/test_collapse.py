@@ -2,9 +2,10 @@
 """Which side panels compact mode collapses."""
 import unittest
 
-import project  # noqa: F401  finds the modules
-from blueslate_logic import BACK, ROOM, choose
+from project import module
 
+logic = module("logic")
+BACK, ROOM, choose = logic.BACK, logic.ROOM, logic.choose
 L, R = "OverlayLeft", "OverlayRight"
 
 

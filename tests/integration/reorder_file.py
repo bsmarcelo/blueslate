@@ -10,7 +10,7 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 from harness import *  # noqa: E402, F403
 from checks import block, differences, order, snapshot  # noqa: E402
 
-from freecad.Blueslate import blueslate_reorder as reorder  # noqa: E402
+from freecad.Blueslate import reorder as reorder  # noqa: E402
 
 FILE = os.path.join(os.environ["FREECAD_USER_HOME"], "moved")
 

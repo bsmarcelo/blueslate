@@ -48,7 +48,7 @@ def main():
     check(pocket.Label in seen(reason), f"The reason is shown as {seen(reason)!r}")
 
     pocket.Label = "<b>1</b>"
-    from freecad.Blueslate import blueslate_reorder
+    from freecad.Blueslate import reorder as blueslate_reorder
     keep, blueslate_reorder.move = blueslate_reorder.move, lambda feature, after: "<b>1</b> needs it."
     try:
         tree.moved.emit("Fillet", "Pad")

@@ -6,9 +6,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-from . import blueslate_reorder
-from .blueslate_tree_outline import claimed, is_a, is_shown, is_solid_step, origin_of
-from .blueslate_tree_rows import KIND, NAME
+from . import reorder
+from .tree_outline import claimed, is_a, is_shown, is_solid_step, origin_of
+from .tree_rows import KIND, NAME
 
 Qt = QtCore.Qt
 translate = App.Qt.translate
@@ -146,7 +146,7 @@ class Actions(QtCore.QObject):
         self.panel.moving = True
         QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            reason = blueslate_reorder.move(feature, self.panel.find(after) if after else None)
+            reason = reorder.move(feature, self.panel.find(after) if after else None)
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
             self.panel.moving = False

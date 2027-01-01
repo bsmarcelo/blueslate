@@ -16,27 +16,26 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore
 
-from . import blueslate_prefs as prefs
+from . import prefs
 
 translate = App.Qt.translate
 
 # When update() of each feature runs, in ms after the start and after a change of theme. None is not at all.
 # The panels wait for the feature tree, and compact mode for the ribbon and the panels.
 FEATURES = {
-    "blueslate_ribbon": (0, 200),
-    "blueslate_tree": (0, 200),
-    "blueslate_reorder": (None, None),
-    "blueslate_zoom": (0, 200),
-    "blueslate_panels": (50, 250),
-    "blueslate_shortcuts": (0, 200),
-    "blueslate_compact": (100, 300),
-    "blueslate_selection": (0, 200),
-    "blueslate_settings": (None, 200),
+    "ribbon": (0, 200),
+    "tree": (0, 200),
+    "reorder": (None, None),
+    "zoom": (0, 200),
+    "panels": (50, 250),
+    "shortcuts": (0, 200),
+    "compact": (100, 300),
+    "selection": (0, 200),
+    "settings": (None, 200),
 }
 # What they note in Mod/Blueslate to give it back later, also after a crash or a change of theme in between
-NOTES = {"blueslate_panels": ("HiddenPanels",),
-         "blueslate_compact": ("CompactOverlayLeft", "CompactOverlayRight", "CollapsedOverlayLeft",
-                               "CollapsedOverlayRight")}
+NOTES = {"panels": ("HiddenPanels",),
+         "compact": ("CompactOverlayLeft", "CompactOverlayRight", "CollapsedOverlayLeft", "CollapsedOverlayRight")}
 # The add-on's folder can have any name. abspath keeps a symbolic link in Mod as it is.
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 _failed = set()                                # names of modules, each of which is reported once
@@ -65,8 +64,8 @@ def source_of(error):
     files = [f.filename for f in traceback.extract_tb(error.__traceback__) if f.name == "<module>"]
     if isinstance(error, SyntaxError):         # its file has not started to run
         files.append(error.filename)
-    names = [pathlib.Path(f).stem for f in files if f]
-    return next((n for n in reversed(names) if n.startswith("blueslate_")), None)
+    here = pathlib.Path(__file__).parent
+    return next((p.stem for p in map(pathlib.Path, reversed(files)) if p.parent == here), None)
 
 
 def noted(name):
@@ -142,14 +141,14 @@ class ThemeObserver:
 
 
 def refresh_cube():
-    cube = load("blueslate_cube")              # needs nothing but the preferences, so load it under any theme
+    cube = load("cube")                        # needs nothing but the preferences, so load it under any theme
     if cube:
         cube.update()
 
 
 # the start -------------------------------------------------------------------
 def run():
-    texts = load("blueslate_text")             # first, because FreeCAD translates each command when it is shown
+    texts = load("text")                       # first, because FreeCAD translates each command when it is shown
     if texts:
         texts.start(ROOT)
     observer = ThemeObserver()
@@ -158,7 +157,7 @@ def run():
     if sync_icons():
         notify()
     keep_stylesheet()
-    for name in ("blueslate_commands", "blueslate_menu"):
+    for name in ("commands", "menu"):
         module = load(name)
         if module:
             module.register()

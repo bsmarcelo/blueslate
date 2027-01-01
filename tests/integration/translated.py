@@ -130,8 +130,8 @@ def check_tree(body):
     shot("more-menu")
     check_translated(menu, "More")
     menu.close()
-    from freecad.Blueslate import blueslate_reorder
-    from freecad.Blueslate import blueslate_tree_actions
+    from freecad.Blueslate import reorder as blueslate_reorder
+    from freecad.Blueslate import tree_actions as blueslate_tree_actions
     blueslate_tree_actions.suppress([step], True)
     check(App.ActiveDocument.UndoNames[0] == "Suprimir", f"{App.ActiveDocument.UndoNames}")
     App.ActiveDocument.undo()

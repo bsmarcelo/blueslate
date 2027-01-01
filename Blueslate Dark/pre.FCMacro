@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """FreeCAD runs this just before it applies the theme. An error here would stop it."""
 try:
-    from freecad.Blueslate import blueslate_cube
-    blueslate_cube.save()
+    from freecad.Blueslate import cube
+    cube.save()
 except Exception as e:
     import FreeCAD
     FreeCAD.Console.PrintWarning(f"Blueslate: the navigation cube's settings were not saved: {e}\n")

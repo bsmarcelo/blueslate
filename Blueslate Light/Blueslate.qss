@@ -2932,7 +2932,7 @@ QToolButton#qt_toolbar_ext_button {
 }
 QToolButton#qt_toolbar_ext_button:hover, QToolButton#qt_toolbar_ext_button:on { background-color: @GeneralBackgroundHoverColor; }
 
-/* Ribbon (blueslate_ribbon.py) */
+/* Ribbon (ribbon.py) */
 QToolBar#BlueslateRibbon { background-color: @PrimaryColor; border: none; border-bottom: 1px solid @GeneralBorderColor; padding: 0px; spacing: 0px; }
 #RibbonBody, #RibbonGroups, #RibbonPage { background-color: transparent; }
 #RibbonGroup { background-color: transparent; border: none; border-right: 1px solid @GeneralBorderColor; }
@@ -2963,7 +2963,7 @@ QTabBar#RibbonTabs QToolButton::right-arrow:enabled { image: url(qss:blueslate_i
 QTabBar#RibbonTabs QToolButton::left-arrow:disabled, QTabBar#RibbonTabs QToolButton::right-arrow:disabled { image: none; }
 QTabBar#mdiAreaTabBar { qproperty-drawBase: 0; }
 
-/* Shortcut box (blueslate_shortcuts.py) */
+/* Shortcut box (shortcuts.py) */
 #ShortcutLayer { background-color: transparent; }
 QFrame#ShortcutBox { background-color: @PrimaryColor; border: 1px solid @GeneralBorderColor; border-radius: 8px; }
 QToolButton#ShortcutButton { background-color: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px 3px 6px; font-size: 8pt; }
@@ -2973,12 +2973,12 @@ QToolButton#ShortcutButton:checked { background-color: @AccentBackgroundColor; }
 QToolButton#ShortcutButton:disabled { color: @TextDisabledColor; }
 QLabel#ShortcutNumber { color: @BlueslateDimTextColor; background-color: transparent; border: none; font-size: 7pt; }
 
-/* Selection toolbar (blueslate_selection.py) */
+/* Selection toolbar (selection.py) */
 QFrame#SelectionBar { background-color: @PrimaryColor; border: 1px solid @GeneralBorderColor; border-radius: 8px; }
 QToolButton#SelectionButton { background-color: transparent; border: none; border-radius: 6px; padding: 5px; }
 QToolButton#SelectionButton:hover { background-color: @AccentHoverColor; }
 
-/* The button of collapsed panels (blueslate_collapse.py) */
+/* The button of collapsed panels (collapse.py) */
 QToolButton#PanelButton {
   background-color: @PrimaryColor;
   border: 1px solid @GeneralBorderColor;

@@ -8,10 +8,8 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-from . import blueslate_prefs as prefs
-from . import blueslate_text
-from . import blueslate_ribbon
-from .blueslate_ribbon import CommandButton, sizes
+from . import prefs, ribbon, text as texts
+from .ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
 SNAP_LOCK = ("DraftWorkbench", "BIMWorkbench")  # the default key is Draft's Snap Lock there
@@ -40,8 +38,8 @@ def action_for(name, parent):
         return actions[0]
     # FreeCAD makes the action when a workbench first shows the command. Until then, run it by name.
     info = command.getInfo()
-    action = QtGui.QAction(Gui.getIcon(info["pixmap"] or name), blueslate_text.of_command(name), parent)
-    action.setToolTip(blueslate_text.of_command(name, "toolTip"))
+    action = QtGui.QAction(Gui.getIcon(info["pixmap"] or name), texts.of_command(name), parent)
+    action.setToolTip(texts.of_command(name, "toolTip"))
     action.setEnabled(App.ActiveDocument is not None)
     action.triggered.connect(lambda *_: Gui.runCommand(name))
     return action
@@ -104,7 +102,7 @@ class ShortcutBox(QtWidgets.QWidget):
         self.setGeometry(window.rect())
         self.mark(self.current)
         self.show()
-        blueslate_ribbon.shut_groups()         # Escape is for the box now
+        ribbon.shut_groups()                   # Escape is for the box now
         self.raise_()
         self.frame.ensurePolished()
         self.frame.adjustSize()

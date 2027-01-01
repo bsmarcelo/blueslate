@@ -9,29 +9,8 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | Path | What it is |
 |---|---|
 | `package.xml` | Add-on metadata. The version appears three times. |
-| `InitGui.py` | Entry point. Only runs `blueslate_start.py`. |
-| `blueslate_start.py` | Loads each feature when a Blueslate theme is active or gets chosen, runs its `update()`, points FreeCAD at the theme's icons, and cleans up under a stock theme |
-| `blueslate_ribbon.py` | Ribbon, workbench tabs, command search, position of the document tabs |
-| `blueslate_tree.py` | Feature tree: putting it in place of FreeCAD's own, and listening to changes. `blueslate_tree_*.py` are its parts |
-| `blueslate_reorder.py` | Moving a feature in its body: whether it is safe, the move, and undoing it. The tree does the dragging |
-| `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
-| `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
-| `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
-| `blueslate_compact.py` | Compact mode: when it is on, the form of the ribbon, the width of floating panels, and which sides collapse |
-| `blueslate_collapse.py` | Collapsing the panels at one side into a button. Compact mode decides when, in `choose` |
-| `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
-| `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
-| `blueslate_settings.py` | The settings page, and what must run when a setting changes |
-| `blueslate_prefs.py` | The settings as they are stored: defaults, limits, reading and writing, and whether a Blueslate theme is active. Imports no other module |
-| `blueslate_commands.py` | All commands. They exist under any theme, but are disabled under a stock one |
-| `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
-| `blueslate_logic.py` | Decisions and calculations without FreeCAD or Qt, which the static tests import. The only module with type hints |
-| `blueslate_tree_outline.py` | What the tree shows of a document, read without making any row |
-| `blueslate_tree_rows.py` | The rows of the tree: how they look, and all dragging |
-| `blueslate_tree_actions.py` | What the tree does to the document, and its menu |
-| `blueslate_tree_panel.py` | The tree's panel: its header, making and filtering the rows, and the Properties tab |
-| `blueslate_text.py` | Loads the translations, and has the short names of the ribbon's groups and FreeCAD's translated names of commands |
-| `blueslate_window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
+| `freecad/Blueslate/` | The code, as the package `freecad.Blueslate`. `freecad/` must not get an `__init__.py`: every add-on has a part of it |
+| `InitGui.py` | Does nothing, and stays until 1.0.0. It replaces the one of 0.0.19 and older when a new version is unzipped over an old one |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `translations/` | One `.ts` file for each language, which translators edit, and the `.qm` file that FreeCAD loads |
 | `resources/` | The add-on's own icon, named in `package.xml` |
@@ -39,6 +18,35 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `tools/` | `build.py` and `icons.py` generate files, `overrides.qss` is Blueslate's part of the stylesheet, `fetch_freecad.py` gets FreeCAD's sources, `translations.py` collects the texts, `release_notes.py` checks a release |
 | `tests/` | `static/` needs no FreeCAD, `integration/` runs inside it, `run.py` runs either |
 | `.github/` | Workflows and templates |
+
+The modules in `freecad/Blueslate/`:
+
+| Path | What it is |
+|---|---|
+| `__init__.py` | Empty. FreeCAD imports it before there is an interface, and also without one |
+| `init_gui.py` | Entry point. Runs `start.py`, and reports an error, which FreeCAD wouldn't |
+| `start.py` | Loads each feature when a Blueslate theme is active or gets chosen, runs its `update()`, points FreeCAD at the theme's icons, and cleans up under a stock theme |
+| `ribbon.py` | Ribbon, workbench tabs, command search, position of the document tabs |
+| `tree.py` | Feature tree: putting it in place of FreeCAD's own, and listening to changes. `tree_*.py` are its parts |
+| `reorder.py` | Moving a feature in its body: whether it is safe, the move, and undoing it. The tree does the dragging |
+| `zoom.py` | Smooth zoom and drift to the view centre |
+| `shortcuts.py` | Shortcut box: its key, its command sets and the palette |
+| `selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
+| `compact.py` | Compact mode: when it is on, the form of the ribbon, the width of floating panels, and which sides collapse |
+| `collapse.py` | Collapsing the panels at one side into a button. Compact mode decides when, in `choose` |
+| `cube.py` | Gives the user's own navigation cube back under a stock theme |
+| `menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
+| `settings.py` | The settings page, and what must run when a setting changes |
+| `prefs.py` | The settings as they are stored: defaults, limits, reading and writing, and whether a Blueslate theme is active. Imports no other module |
+| `commands.py` | All commands. They exist under any theme, but are disabled under a stock one |
+| `panels.py` | One panel at a time, fitting the model beside floating panels |
+| `logic.py` | Decisions and calculations without FreeCAD or Qt, which the static tests import. The only module with type hints |
+| `tree_outline.py` | What the tree shows of a document, read without making any row |
+| `tree_rows.py` | The rows of the tree: how they look, and all dragging |
+| `tree_actions.py` | What the tree does to the document, and its menu |
+| `tree_panel.py` | The tree's panel: its header, making and filtering the rows, and the Properties tab |
+| `text.py` | Loads the translations, and has the short names of the ribbon's groups and FreeCAD's translated names of commands |
+| `window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 
 ## Generated files
 
@@ -58,7 +66,7 @@ any change to a text, and translate what it reports as missing: the static tests
 4. **Everything must be reversible.** Switching to a stock theme restores FreeCAD's toolbars, tree, panels, document tabs
    and icons. Any new feature needs an off switch on the settings page and must clean up after itself.
 5. **Run only under a Blueslate theme.** Each module's `update()` checks `themed()`; keep that pattern. A new feature
-   goes into `FEATURES` in `blueslate_start.py`, and into `NOTES` there if it stores something to give back later.
+   goes into `FEATURES` in `start.py`, and into `NOTES` there if it stores something to give back later.
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
 
@@ -76,7 +84,7 @@ any change to a text, and translate what it reports as missing: the static tests
 
 ## Traps already found
 
-- `Command.getInfo()` gives FreeCAD's English texts. Use `command_title` in `blueslate_ribbon.py`.
+- `Command.getInfo()` gives FreeCAD's English texts. Use `command_title` in `ribbon.py`.
 - Calling `isActive()` on every command crashes FreeCAD. Read `Command.getAction()[0].isEnabled()` instead.
 - Scroll events sent with `sendEvent` must go to the 3D viewer (`viewport.parentWidget()`). Qt passes only real scrolls
   on from the viewport.
@@ -195,7 +203,7 @@ visual. Say plainly what was not tested; so far that is Windows, macOS and physi
 - A module uses only the public names of another, and imports never go in a circle. `listeners` tells the importing
   module that something changed
 - Interface text in English, short, in sentence case. Menu entries use title case, like FreeCAD's.
-- Preferences live in `BaseApp/Preferences/Mod/Blueslate`. A setting has its default in `blueslate_prefs.py` and nowhere
+- Preferences live in `BaseApp/Preferences/Mod/Blueslate`. A setting has its default in `prefs.py` and nowhere
   else. Use `read` and `write` there, which store a default as no value.
 
 ## Licences and names

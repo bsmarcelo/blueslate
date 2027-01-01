@@ -4,7 +4,7 @@
 A theme's .cfg sets the cube's colours and opacity, and FreeCAD leaves them there under a theme that doesn't set them.
 FreeCAD runs the theme's pre.FCMacro just before it applies the .cfg, which is the moment to save what was there.
 """
-from . import blueslate_prefs as prefs
+from . import prefs
 
 CUBE = prefs.group("NaviCube")
 SAVED = prefs.PARAM

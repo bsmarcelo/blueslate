@@ -39,7 +39,7 @@ def check_fit(when, body, whole=True):
 
 def check_busy(body):
     """On a busy computer a resize can settle while the view still glides from the one before."""
-    from freecad.Blueslate import blueslate_panels
+    from freecad.Blueslate import panels as blueslate_panels
     resize_window(1400, 900)
     wait_still()
     mw().setGeometry(0, 0, 760, 900)
@@ -56,7 +56,7 @@ def check_busy(body):
 
 def check_interrupted(body):
     """A click or scroll while the view adjusts to a new size must not leave it halfway."""
-    from freecad.Blueslate import blueslate_panels
+    from freecad.Blueslate import panels as blueslate_panels
     panels = blueslate_panels._panels
     first, pos = port(), QtCore.QPoint(port().width() - 60, port().height() - 60)
 

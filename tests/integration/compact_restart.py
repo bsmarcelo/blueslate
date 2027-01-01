@@ -34,7 +34,7 @@ def main():
     check(is_compact() and saved_width() < OWN, f"Not compact: the panel is {saved_width()} px")
     if PHASE == 3:
         # leave the settings as they are, and change only the theme
-        from freecad.Blueslate import blueslate_compact
+        from freecad.Blueslate import compact as blueslate_compact
         blueslate_compact._compact.look.stop()
         App.saveParameter()
         window = param("MainWindow")

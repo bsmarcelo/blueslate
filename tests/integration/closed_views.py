@@ -7,9 +7,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-from freecad.Blueslate import blueslate_panels  # noqa: E402
-from freecad.Blueslate import blueslate_selection  # noqa: E402
-from freecad.Blueslate import blueslate_zoom  # noqa: E402
+from freecad.Blueslate import panels as blueslate_panels  # noqa: E402
+from freecad.Blueslate import selection as blueslate_selection  # noqa: E402
+from freecad.Blueslate import zoom as blueslate_zoom  # noqa: E402
 
 
 def watchers():
