@@ -104,6 +104,22 @@ def check_interrupted(body):
     wait_still()
 
 
+def check_empty(body):
+    """A view without any height has nothing to fit the part into. It fits again once it has its size back."""
+    viewer = port().parentWidget()
+    for _ in range(2):
+        before, text = camera(), view().getCamera()
+        viewer.setMaximumHeight(0)
+        wait(900)                              # longer than a resize takes to settle
+        check(port().height() == 0 and port().isVisible(), f"The view is {port().width()}x{port().height()}")
+        trigger("Std_ViewFitAll")
+        wait(300)
+        view().setCamera(text)                 # Fit All itself is free to change it here
+        viewer.setMaximumHeight(16777215)
+        check_fit("after a view without height", body)
+        check(abs(camera()["size"] / before["size"] - 1) < 0.01, "The zoom changed in a view without height")
+
+
 def main():
     doc = new_part()
     trigger("Blueslate_CollapsePanels")        # this is about the model beside open panels
@@ -123,6 +139,7 @@ def main():
     check_fit("restored", body)
     check_busy(body)
     check_interrupted(body)
+    check_empty(body)
 
     resize_window(700, 1050)
     check(port().height() > port().width(), f"The view is {port().width()}x{port().height()}, not tall")

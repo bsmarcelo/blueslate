@@ -11,7 +11,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
-from blueslate_panels import VIEWER, CloseWatcher, busy, free_rect
+from blueslate_panels import VIEWER, CloseWatcher, alive, busy, free_rect
 from blueslate_ribbon import CommandButton
 from blueslate_shortcuts import actions_of
 
@@ -188,8 +188,16 @@ class Toolbar(QtCore.QObject):
             port = view.viewport()
             if view.metaObject().className() == VIEWER and port not in self.ports:
                 port.installEventFilter(self)
-                port.destroyed.connect(self.close)
+                port.destroyed.connect(self.gone)
                 self.ports.append(port)
+
+    def gone(self, *_):
+        """A 3D view closes. Qt says so before its Python object knows, so look a little later."""
+        self.close()
+        QtCore.QTimer.singleShot(0, self.forget)
+
+    def forget(self):
+        self.ports = [port for port in self.ports if alive(port)]
 
     def detach(self):
         self.close()

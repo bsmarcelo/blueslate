@@ -64,8 +64,16 @@ class Zoomer(QtCore.QObject):
             port = view.viewport()
             if view.metaObject().className() == VIEWER and port not in self.ports:
                 port.installEventFilter(self)
-                port.destroyed.connect(self.stop)
+                port.destroyed.connect(self.gone)
                 self.ports.append(port)
+
+    def gone(self, *_):
+        """A 3D view closes. Qt says so before its Python object knows, so look a little later."""
+        self.stop()
+        QtCore.QTimer.singleShot(0, self.forget)
+
+    def forget(self):
+        self.ports = [port for port in self.ports if blueslate_panels.alive(port)]
 
     def detach(self):
         self.stop()

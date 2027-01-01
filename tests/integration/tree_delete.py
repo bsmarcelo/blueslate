@@ -12,6 +12,8 @@ from checks import press  # noqa: E402
 
 def delete(doc, name):
     click(feature_tree().viewport(), row_point(row_of(name)))
+    # FreeCAD enables its commands for a new selection up to 150 ms later, or more on a busy computer
+    wait_until(lambda: action("Std_Delete").isEnabled(), "Delete to be enabled")
     press(Qt.Key_Delete)
     wait(500)
     return doc.getObject(name) is None
