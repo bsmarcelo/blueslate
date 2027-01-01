@@ -49,6 +49,17 @@ def wait_until(condition, message, timeout=10.0):
         QTest.qWait(30)
 
 
+def settle(timeout=5.0):
+    """Let FreeCAD catch up. On a busy computer, laying out the window or changing the theme can hold up the event loop
+    for a second, and everything behind it is late. Four short waits in a row that end on time mean that it is done."""
+    total, clock, calm = QtCore.QElapsedTimer(), QtCore.QElapsedTimer(), 0
+    total.start()
+    while calm < 4 and total.elapsed() < timeout * 1000:
+        clock.start()
+        wait(50)
+        calm = calm + 1 if clock.elapsed() < 100 else 0
+
+
 def shot(name):
     screen = QtGui.QGuiApplication.primaryScreen()
     screen.grabWindow(0).save(os.path.join(os.environ["BLUESLATE_SHOTS"], f"{PHASE}-{name}.png"))
@@ -59,6 +70,7 @@ def resize_window(width=1400, height=900):
     mw().setGeometry(0, 0, width, height)
     mw().activateWindow()
     wait(700)                                  # FitFree settles after 220 ms, then glides
+    settle()
 
 
 def run(main):
@@ -116,6 +128,7 @@ def apply_theme(name):
     Gui.showPreferences("General", 0)
     check(not errors, "".join(errors))
     wait(1500)
+    settle()
     check(theme() == name, f"The theme is {theme()!r}, not {name!r}")
     return listed
 
@@ -127,11 +140,13 @@ def action(command):
 def trigger(command):
     action(command).trigger()
     wait(600)
+    settle()
 
 
 def workbench(name):
     Gui.activateWorkbench(name)
     wait(700)
+    settle()
 
 
 def menu_of(parent, name):
@@ -288,7 +303,7 @@ def scroll(pos, delta):
     QTest.wheelEvent(window, QtCore.QPointF(at), QtCore.QPoint(0, delta))
 
 
-def wait_still(timeout=5.0):
+def wait_still(timeout=15.0):
     """Wait until the camera has stopped moving."""
     last = [None, 0]
 

@@ -12,7 +12,7 @@ import blueslate_panels
 import blueslate_prefs as prefs
 import blueslate_ribbon
 from blueslate_panels import busy, overlay_of
-from blueslate_window import docks, find_dock, overlays, splitter_of
+from blueslate_window import VIEWER, docks, find_dock, overlays, splitter_of
 
 Qt = QtCore.Qt
 AREAS = {"OverlayLeft": Qt.LeftDockWidgetArea, "OverlayRight": Qt.RightDockWidgetArea}
@@ -111,7 +111,7 @@ class Fold(QtCore.QObject):
     def in_3d(self):
         """Whether the page in front is a 3D view. FreeCAD hides floating panels itself beside other pages."""
         page = self.mdi.activeSubWindow()
-        return bool(page) and any(v.metaObject().className() == blueslate_panels.VIEWER
+        return bool(page) and any(v.metaObject().className() == VIEWER
                                   for v in page.findChildren(QtWidgets.QGraphicsView))
 
     def is_open(self):
@@ -181,8 +181,7 @@ class Fold(QtCore.QObject):
         self.veiled = False
         if not self.overlay():
             return
-        if blueslate_panels.one_panel() and blueslate_panels._panels:
-            blueslate_panels._panels.arrange(busy())
+        blueslate_panels.rearrange()
         split = splitter_of(self.panel)
         for i in range(split.count()):         # changing the workbench hides them one by one
             split.widget(i).show()
@@ -213,8 +212,7 @@ class Fold(QtCore.QObject):
         prefs.PARAM.RemString(record_key(self.name))
         for d in docks:
             d.show()
-        if blueslate_panels.one_panel() and blueslate_panels._panels:
-            blueslate_panels._panels.arrange(busy())
+        blueslate_panels.rearrange()
         self.window.layout().activate()
         here = self.shown_docks()
         if here and self.docked and self.docked_now() != self.docked:
@@ -237,9 +235,7 @@ class Fold(QtCore.QObject):
 
     def open(self, on):
         """Show or hide the panels for the user. The view must not move, now or at the next resize."""
-        panels = blueslate_panels._panels
-        if panels:
-            panels.catch_up()
+        blueslate_panels.catch_up()
         self.opened = on
         self.apply()
         if on and self.overlay() and not self.in_3d():
@@ -248,8 +244,7 @@ class Fold(QtCore.QObject):
             inside = next((w for w in self.panel.findChildren(QtWidgets.QAbstractItemView) if w.isVisible()), None)
             if inside:
                 inside.setFocus()              # or FreeCAD hides the panel again
-        if panels:
-            panels.stay()
+        blueslate_panels.stay()
 
     # the button ---------------------------------------------------------------
     def place_button(self):

@@ -17,10 +17,9 @@ from PySide import QtCore, QtWidgets
 import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_tree
-from blueslate_window import find_dock, forget_docks, overlays, splitter_of, watch_docks
+from blueslate_window import Views, alive, find_dock, forget_docks, overlays, splitter_of, watch_docks
 
 Qt = QtCore.Qt
-VIEWER = "Gui::View3DInventorViewer"
 NUMBER = r"[-+]?[\d.]+(?:e[-+]?\d+)?"
 
 
@@ -54,15 +53,6 @@ def in_use(dock):
     collapsed = ",".join(prefs.PARAM.GetString("Collapsed" + side, "") for side in ("OverlayLeft", "OverlayRight"))
     return dock.toggleViewAction().isChecked() or overlay_of(dock) is not None \
         or dock.objectName() in collapsed.split(",")
-
-
-def alive(port):
-    """Whether Qt still has this 3D view. The view of a closed document is gone, and only its name is left."""
-    try:
-        port.objectName()
-    except RuntimeError:
-        return False
-    return True
 
 
 # the free part of a 3D view --------------------------------------------------
@@ -159,14 +149,6 @@ def move_view(view, port_size, old, new_size, new):
     return cam, pos, size
 
 
-class CloseWatcher:
-    def __init__(self, stop):
-        self.stop = stop
-
-    def slotDeletedDocument(self, doc):
-        self.stop()
-
-
 class Panels(QtCore.QObject):
     def __init__(self, mw):
         super().__init__(mw)
@@ -174,7 +156,6 @@ class Panels(QtCore.QObject):
         self.active = None                     # was a tool open at the last look?
         self.known = {}                        # port -> (size, free rectangle) before a resize
         self.resizing = set()
-        self.ports = []
         self.waited = 0
         self.glide = None
         self.moves = QtCore.QTimer(self, interval=16)
@@ -184,31 +165,24 @@ class Panels(QtCore.QObject):
         self.look = QtCore.QTimer(self, interval=120)
         self.look.timeout.connect(self.check)
         self.mdi = mw.findChild(QtWidgets.QMdiArea)
-        self.mdi.subWindowActivated.connect(self.attach)
-        self.closing = CloseWatcher(self.halt)
-        App.addDocumentObserver(self.closing)
         self.fits = []
         for name in ("Std_ViewFitAll", "Std_ViewFitSelection"):
             for a in Gui.Command.get(name).getAction()[:1]:
                 a.triggered.connect(self.fitted)   # runs after FreeCAD's own fit, which is synchronous
                 self.fits.append(a)
-        self.attach()
+        self.views = Views(self, mw, self.halt)
         watch_docks(mw)
+        blueslate_tree.listeners.append(self.reset)
         restore_hidden(self.mw)
         self.look.start()
 
     def close(self):
         for t in (self.look, self.settle, self.moves):
             t.stop()
-        self.mdi.subWindowActivated.disconnect(self.attach)
-        App.removeDocumentObserver(self.closing)
+        blueslate_tree.listeners.remove(self.reset)
+        self.views.detach()
         for a in self.fits:
             a.triggered.disconnect(self.fitted)
-        for p in self.ports:
-            try:
-                p.removeEventFilter(self)
-            except RuntimeError:
-                pass
         blueslate_tree.set_properties(False)
         self.arrange(False, stacked=True)
         restore_hidden(self.mw)
@@ -222,9 +196,7 @@ class Panels(QtCore.QObject):
     def check(self):
         if blueslate_tree.lost():
             blueslate_tree.update()            # the panel layout was changed in Preferences
-        ribbon = blueslate_ribbon._ribbon
-        if ribbon and ribbon.bar:
-            ribbon.place_document_tabs()
+        blueslate_ribbon.place_document_tabs()
         self.note()
         if one_panel():
             self.follow_tool()
@@ -233,13 +205,10 @@ class Panels(QtCore.QObject):
 
     def note(self):
         """Remember what each view shows, for the next resize."""
-        for p in list(self.ports):
-            try:
-                if p.isVisible() and p not in self.resizing and not p.rect().isEmpty():
-                    self.known[p] = (p.size(), free_rect(p))
-            except RuntimeError:
-                self.ports.remove(p)
-                self.known.pop(p, None)
+        self.known = {p: seen for p, seen in self.known.items() if alive(p)}
+        for p in self.views.ports:
+            if alive(p) and p.isVisible() and p not in self.resizing and not p.rect().isEmpty():
+                self.known[p] = (p.size(), free_rect(p))
 
     def stay(self):
         """A panel was just opened or closed, and the view stays as it is."""
@@ -329,13 +298,6 @@ class Panels(QtCore.QObject):
         prefs.PARAM.SetString("HiddenPanels", ",".join(sorted(hidden)))
 
     # free area --------------------------------------------------------------
-    def attach(self, *_):
-        for view in self.mdi.findChildren(QtWidgets.QGraphicsView):
-            port = view.viewport()
-            if view.metaObject().className() == VIEWER and port not in self.ports:
-                port.installEventFilter(self)
-                self.ports.append(port)
-
     def eventFilter(self, port, event):
         kind = event.type()
         if kind == QtCore.QEvent.Resize and port in self.known:
@@ -469,3 +431,28 @@ def changed():
     """The setting was changed."""
     if _panels:
         _panels.reset()
+
+
+# for the other modules. Each does nothing while the panels are left alone --------
+def rearrange():
+    """Show the panel that belongs in front, if only one is wanted at a time."""
+    if _panels and one_panel():
+        _panels.arrange(busy())
+
+
+def hold():
+    """A panel is about to change its width: keep the model in the free area."""
+    if _panels:
+        _panels.hold()
+
+
+def catch_up():
+    """Do at once what is left of a move of the view."""
+    if _panels:
+        _panels.catch_up()
+
+
+def stay():
+    """A panel was just opened or closed, and the view stays as it is."""
+    if _panels:
+        _panels.stay()

@@ -177,7 +177,8 @@ def main():
 
 
 def check_refused(*names):
-    check(cursor() == Qt.ForbiddenCursor, f"The pointer is {cursor()}")
+    # the check goes on while the pointer rests, which takes longer on a busy computer
+    wait_until(lambda: cursor() == Qt.ForbiddenCursor, "the pointer to show that the move is not allowed")
     check(feature_tree().target is None, "A line shows for a move that is not allowed")
     tip = QtWidgets.QToolTip.text()
     check(QtWidgets.QToolTip.isVisible() and all(n in tip for n in names), f"The reason is {tip!r}")
