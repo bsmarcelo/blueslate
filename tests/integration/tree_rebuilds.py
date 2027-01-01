@@ -10,6 +10,7 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 from harness import *  # noqa: E402, F403
 import blueslate_tree  # noqa: E402
 import blueslate_tree_outline  # noqa: E402
+import blueslate_tree_panel  # noqa: E402
 
 counted = collections.Counter()                # names of the objects asked for their children, and "rebuild"
 
@@ -24,7 +25,7 @@ def count():
             return original(*args)
         setattr(owner, name, call)
     watch(blueslate_tree_outline, "claimed", lambda obj: obj.Name)
-    watch(blueslate_tree.FeatureTree, "fill", lambda *_: "rebuild")
+    watch(blueslate_tree_panel.FeatureTree, "fill", lambda *_: "rebuild")
 
 
 def eye(name):

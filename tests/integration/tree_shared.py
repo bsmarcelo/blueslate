@@ -8,6 +8,7 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
 import blueslate_tree  # noqa: E402
+import blueslate_tree_panel  # noqa: E402
 import blueslate_tree_rows  # noqa: E402
 
 LEVELS = 12
@@ -119,7 +120,7 @@ def main():
     wait(300)
     check(panel.count.toolTip() == "1 found", panel.count.toolTip())
     check(made_for("Leaf1") or not made_for(top)[0].isHidden(), "The way to a match is hidden")
-    check(len(made()) < 1.1 * blueslate_tree.LIMIT, f"The filter made {len(made())} rows")
+    check(len(made()) < 1.1 * blueslate_tree_panel.LIMIT, f"The filter made {len(made())} rows")
     check(not any(r.isHidden() for r in made_for(top)), "A branch with a match is hidden")
     panel.filter.setText("alone")              # what is inside a match is shown too, when it is unfolded
     wait(300)
@@ -133,7 +134,8 @@ def main():
     clock.start()
     more("Expand All")
     print("Expand All:", clock.elapsed(), "ms")
-    check(blueslate_tree.LIMIT <= len(made()) < 1.1 * blueslate_tree.LIMIT, f"Expand All made {len(made())} rows")
+    limit = blueslate_tree_panel.LIMIT
+    check(limit <= len(made()) < 1.1 * limit, f"Expand All made {len(made())} rows")
     check(all(r.isExpanded() for r in made_for(f"Level{LEVELS - 3}Number0")), "An upper level is folded")
     count = len(made())
     blueslate_tree._panel.schedule()
