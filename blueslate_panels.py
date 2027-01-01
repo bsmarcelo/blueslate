@@ -257,25 +257,37 @@ class Panels(QtCore.QObject):
         tree, tasks, props = self.docks()
         if not self.together(tree, tasks) and not (props and self.together(tree, props)):
             return
+        show, hide = self.sort_out(tool_open, tree, tasks, props)
+        overlay = overlay_of(tree)
+        if overlay:
+            self.share_out(overlay, show, hide, stacked)
+        elif not stacked and not self.mw.tabifiedDockWidgets(tree):    # FreeCAD already raises the right tab
+            self.swap_docks(show, hide)
+
+    def sort_out(self, tool_open, tree, tasks, props):
+        """(panels to show, panels to hide). Those that are in neither have a place of their own."""
         tabbed = blueslate_tree.has_properties()
         shared = self.together(tree, tasks)
         show = [tasks] if tool_open and shared else [tree] + ([props] if props and not tabbed else [])
         hide = [d for d in (tree, tasks if shared else None, props if self.together(tree, props) else None)
                 if d and d not in show]
-        overlay = overlay_of(tree)
-        if overlay:
-            split = splitter_of(overlay)
-            sizes = split.sizes()
-            total = sum(sizes) or split.height()
-            keep = [i for i in range(split.count()) if stacked or split.widget(i) not in hide]
-            if not keep:
-                return
-            split.setSizes([total // len(keep) if i in keep else 0 for i in range(split.count())])
-            if not stacked and show[0] in [split.widget(i) for i in keep]:
-                overlay.setCurrentIndex(split.indexOf(show[0]))
+        return show, hide
+
+    @staticmethod
+    def share_out(overlay, show, hide, stacked):
+        """Divide a floating side among its panels. The hidden ones get no height."""
+        split = splitter_of(overlay)
+        sizes = split.sizes()
+        total = sum(sizes) or split.height()
+        keep = [i for i in range(split.count()) if stacked or split.widget(i) not in hide]
+        if not keep:
             return
-        if stacked or self.mw.tabifiedDockWidgets(tree):
-            return                             # FreeCAD already raises the right tab
+        split.setSizes([total // len(keep) if i in keep else 0 for i in range(split.count())])
+        if not stacked and show[0] in [split.widget(i) for i in keep]:
+            overlay.setCurrentIndex(split.indexOf(show[0]))
+
+    def swap_docks(self, show, hide):
+        """Hide docked panels, and show those of the others that were hidden here."""
         hidden = set(filter(None, prefs.PARAM.GetString("HiddenPanels", "").split(",")))
         current = self.mdi.activeSubWindow()   # the tab that must stay, usually the document
         for d in hide:
