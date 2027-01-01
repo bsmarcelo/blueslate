@@ -10,7 +10,6 @@ import re
 
 import FreeCAD as App
 import FreeCADGui as Gui
-from PySide import QtCore
 
 import blueslate_prefs as prefs
 
