@@ -48,11 +48,14 @@ def check_escape(name, before):
         find("status bar")
         press(Qt.Key_Escape, times=times)
         check_left(before, f"{name}, Escape {times} times")
-    find("p")
-    write("zzqq")
-    wait_until(lambda: not popup().isVisible(), "the list to close without a match")
+    find("zzqq")                               # the list only says that nothing matches
     press(Qt.Key_Escape)
     check_left(before, f"{name}, Escape without a match")
+    find("p")
+    press(Qt.Key_Backspace)
+    wait_until(lambda: not popup().isVisible(), "the list to close without a text")
+    press(Qt.Key_Escape)
+    check_left(before, f"{name}, Escape without a list")
     check(runs.count == 0, "Escape ran the command")
     runs.stop()
 

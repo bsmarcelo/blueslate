@@ -31,7 +31,7 @@ have a switch in View > Blueslate, and `Ctrl+K` finds the others.
 ### Ribbon
 
 Tabs switch workbench, and groups mirror the workbench's own toolbars, shrinking as the window gets narrower.
-Press `Ctrl+K` to search commands.
+Press `Ctrl+K` to search commands. The commands of a workbench are found once you have opened it.
 
 ![Command search](docs/images/command-search.png)
 

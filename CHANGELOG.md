@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Command search says "No match in the workbenches opened so far" when it finds nothing. It used to show nothing at all,
+  also for commands that appear once you open their workbench (#72).
+
 ## [0.0.16] - 2027-01-01
 
 ### Fixed
