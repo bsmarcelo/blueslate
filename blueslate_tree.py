@@ -14,6 +14,7 @@ import blueslate_reorder
 Qt = QtCore.Qt
 PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
+FAILED = Qt.UserRole + 3                       # the labels of what failed in the rows below
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
 WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
@@ -111,7 +112,8 @@ def roll_to(body, tip):
 
 
 class RowDelegate(QtWidgets.QStyledItemDelegate):
-    """Draws the rollback bar, marks the selected rows and the one being edited, and keeps rows at an even height."""
+    """Draws the rollback bar, marks the selected rows, the one being edited and folded ones with a failure inside, and
+    keeps rows at an even height."""
 
     def edited(self, index):
         name = self.parent().editing
@@ -120,6 +122,9 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
 
     def initStyleOption(self, option, index):
         super().initStyleOption(option, index)
+        if index.column() == 0 and index.data(FAILED) and not self.parent().isExpanded(index):
+            option.text = "⚠ " + option.text.removeprefix("⚠ ")
+            option.palette.setColor(QtGui.QPalette.Text, QtGui.QColor(colors()["error"]))
         if self.edited(index):
             option.state &= ~(QtWidgets.QStyle.State_MouseOver | QtWidgets.QStyle.State_Selected)   # it has its own
             if index.column() == 0:
@@ -688,6 +693,7 @@ class FeatureTree(QtWidgets.QWidget):
             self.doc_name = doc.Name if doc else None
             if doc:
                 self.fill(doc)
+                self.tell_failures()
         finally:
             self.busy = False
             self.tree.setUpdatesEnabled(True)
@@ -695,6 +701,15 @@ class FeatureTree(QtWidgets.QWidget):
         self.mark_edited()
         self.tree.verticalScrollBar().setValue(scroll)
         self.selection_from_freecad()
+
+    def tell_failures(self):
+        """Name in the tooltip of every row what failed below it."""
+        for item in self.items():
+            labels = item.data(0, FAILED)
+            if labels:
+                more = f" and {len(labels) - 5} more" if len(labels) > 5 else ""
+                text = "Failed inside: " + html.escape(", ".join(labels[:5])) + more
+                item.setToolTip(0, "<br>".join(filter(None, (item.toolTip(0), text))))
 
     def row(self, parent, text, icon, name="", kind="", key="", expanded=False, dim=False):
         item = QtWidgets.QTreeWidgetItem(parent, [text])
@@ -727,6 +742,12 @@ class FeatureTree(QtWidgets.QWidget):
             item.setForeground(0, QtGui.QColor(colors()["error"]))
             item.setText(0, "⚠ " + label)
             tip.append(html.escape(obj.getStatusString()))
+            above = item.parent()
+            while above:
+                labels = above.data(0, FAILED) or []
+                if obj.Label not in labels:
+                    above.setData(0, FAILED, [*labels, obj.Label])
+                above = above.parent()
         item.setToolTip(0, "<br>".join(tip))
         if text is None:
             item.setFlags(item.flags() | Qt.ItemIsEditable)
