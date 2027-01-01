@@ -16,6 +16,8 @@ All notable changes to Blueslate are listed here. The format follows
   opening it (#69).
 - `Enter` in "Add a command" on the settings page adds the first match. It used to close the list without adding
   anything, or, without a match, to save and close the settings (#70).
+- The feature tree stays as it is when you edit a feature. Rows that a click on the model had unfolded folded up again,
+  and rows that you had folded opened again around a selected feature (#66).
 
 ## [0.0.15] - 2026-12-30
 

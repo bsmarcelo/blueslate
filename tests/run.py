@@ -78,6 +78,8 @@ SCENARIOS = [
     scenario("tree_delete[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("tree_space", layout="docked-combined"),
     scenario("tree_space[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("tree_unfold", layout="floating-separate"),
+    scenario("tree_unfold[light]", layout="docked-combined", theme="Blueslate Light"),
     scenario("rollback_drop", layout="docked-combined"),
     scenario("tree_tooltips", layout="docked-combined"),
     scenario("tree_actions", layout="floating-combined"),
