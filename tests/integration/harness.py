@@ -320,7 +320,7 @@ def log_ratio(before, after):
 
 
 # the feature tree ----------------------------------------------------------
-NAME, KIND = Qt.UserRole, Qt.UserRole + 1     # what blueslate_tree stores in a row
+NAME, KIND = Qt.UserRole, Qt.UserRole + 1     # what blueslate_tree_rows stores in a row
 
 
 def rows(parent=None):

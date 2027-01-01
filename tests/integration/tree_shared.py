@@ -8,13 +8,14 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
 import blueslate_tree  # noqa: E402
+import blueslate_tree_rows  # noqa: E402
 
 LEVELS = 12
 
 
 def made():
     """The rows that exist. `rows` of the harness would make all of them."""
-    return list(blueslate_tree.below(feature_tree().invisibleRootItem()))
+    return list(blueslate_tree_rows.below(feature_tree().invisibleRootItem()))
 
 
 def made_for(name):

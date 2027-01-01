@@ -27,6 +27,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `blueslate_logic.py` | Decisions and calculations without FreeCAD or Qt, which the static tests import. The only module with type hints |
 | `blueslate_tree_outline.py` | What the tree shows of a document, read without making any row |
+| `blueslate_tree_rows.py` | The rows of the tree: how they look, and all dragging |
 | `blueslate_window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |
