@@ -101,6 +101,8 @@ SCENARIOS = [
     scenario("tree_tooltips", layout="docked-combined"),
     scenario("tree_actions", layout="floating-combined"),
     scenario("tree_transactions", layout="docked-combined"),
+    scenario("tree_rename", layout="docked-combined"),
+    scenario("tree_rename[light]", layout="floating-separate", theme="Blueslate Light"),
     *(scenario(f"panel_card[{x}]", layout=x, width=300) for x in ("floating-combined", "docked-combined")),
     scenario("panel_card[narrow]", layout="floating-separate", theme="Blueslate Light", width=210),
     scenario("tree_details", layout="floating-combined", width=300),

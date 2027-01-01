@@ -10,6 +10,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 - If renaming, suppressing or hiding features in the feature tree fails, the document stays as it was. It used to keep
   part of the change, in an undo step that was never closed (#98).
+- Renaming in the feature tree keeps "(-) " and "⚠ " in a name, as in "Plate (-) tolerance". The field shows the name
+  alone, without the marks that the tree puts before it (#99).
 
 ## [0.0.18] - 2027-01-01
 

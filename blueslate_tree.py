@@ -16,6 +16,7 @@ Qt = QtCore.Qt
 PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
 FAILED = Qt.UserRole + 3                       # the labels of what failed in the rows below
+LABEL = Qt.UserRole + 4                        # the object's label, without the marks that the tree adds
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
 WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
@@ -136,6 +137,11 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
             option.state &= ~(QtWidgets.QStyle.State_MouseOver | QtWidgets.QStyle.State_Selected)   # it has its own
             if index.column() == 0:
                 option.text += "  (editing)"   # only drawn, so that renaming and the filter don't see it
+
+    def setEditorData(self, editor, index):
+        """Edit the label alone. In the text, nobody could tell a mark of the tree from the same signs in a label."""
+        super().setEditorData(editor, index)
+        editor.setText(index.data(LABEL))
 
     def paint(self, painter, option, index):
         view = self.parent()
@@ -733,13 +739,15 @@ class FeatureTree(QtWidgets.QWidget):
 
     def object_row(self, parent, obj, kind="object", dim=False, expanded=False, text=None):
         label = text or obj.Label
-        if text is None and is_a(obj, "Sketcher::SketchObject") and obj.GeometryCount and not obj.FullyConstrained:
+        loose = text is None and is_a(obj, "Sketcher::SketchObject") and obj.GeometryCount and not obj.FullyConstrained
+        if loose:
             label = "(-) " + label             # under-constrained, as SolidWorks marks it
         suppressed = bool(getattr(obj, "Suppressed", False))
         item = self.row(parent, label, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, kind,
                         expanded=expanded, dim=dim or suppressed)
+        item.setData(0, LABEL, obj.Label)
         tip = [f"<b>{html.escape(obj.Label)}</b> ({obj.Name})"]
-        if label.startswith("(-) "):
+        if loose:
             tip.append("Not fully constrained")
         if suppressed:
             tip.append("Suppressed")
@@ -977,7 +985,7 @@ class FeatureTree(QtWidgets.QWidget):
         obj = self.object(item)
         if self.busy or column or not obj:
             return
-        text = item.text(0).replace("(-) ", "").replace("⚠ ", "").strip()
+        text = item.text(0).strip()            # from the editor, which shows the label without marks
         self.schedule()                        # also after an error: the row shows the new name already
         if text and text != obj.Label:
             with undo_step(obj.Document, "Rename"):
