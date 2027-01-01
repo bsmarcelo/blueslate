@@ -15,6 +15,7 @@ import blueslate_collapse
 import blueslate_panels
 import blueslate_prefs as prefs
 import blueslate_ribbon
+from blueslate_window import docks, overlays
 
 Qt = QtCore.Qt
 MODES = prefs.CHOICES["CompactMode"]
@@ -68,7 +69,7 @@ class Side:
         self.last = None                       # the width set here; another one means that the user dragged the edge
 
     def panel(self):
-        found = self.window.findChild(QtWidgets.QTabWidget, self.name)
+        found = overlays(self.window).get(self.name)
         return found if found and found.count() else None
 
     def width(self):
@@ -185,7 +186,7 @@ class Compact(QtCore.QObject):
 
     def follow(self):
         """Runs often, after One Panel at a Time has arranged the panels for a tool."""
-        for dock in self.window.findChildren(QtWidgets.QDockWidget):
+        for dock in docks(self.window):
             if dock not in self.listed:
                 self.listed.append(dock)
                 dock.toggleViewAction().triggered.connect(lambda *_, d=dock: self.picked(d))

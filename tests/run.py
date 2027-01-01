@@ -33,6 +33,7 @@ MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.p
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
            "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
            "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py", "blueslate_start.py",
+           "blueslate_window.py",
            "Blueslate Dark", "Blueslate Light", "resources")
 
 BROKEN = "broken by tests/run.py"               # the error that a scenario puts into one module
@@ -130,6 +131,8 @@ SCENARIOS = [
     scenario("preview_colours", layout="docked-combined"),
     scenario("preview_colours[light]", layout="docked-combined", theme="Blueslate Light"),
     scenario("cube", layout="docked-combined", theme=None, phases=2),
+    scenario("window_docks[docked]", layout="docked-separate"),
+    scenario("window_docks[floating]", layout="floating-combined", theme="Blueslate Light"),
     scenario("fit_panels", layout="floating-combined"),
     scenario("fit_panels[light]", layout="floating-combined", theme="Blueslate Light"),
     *(scenario(f"one_panel[{x}]", layout=x) for x in LAYOUTS),
