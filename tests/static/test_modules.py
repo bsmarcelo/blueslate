@@ -6,7 +6,7 @@ import unittest
 from project import PACKAGE, ROOT, read
 
 # They find features by name, because a feature is loaded only when it is needed
-BY_NAME = {"start", "commands"}
+BY_NAME = {"start", "commands", "init_gui"}
 
 
 def imports(tree):

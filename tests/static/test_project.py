@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """The version numbers and limits agree, and links between documents lead somewhere."""
+import ast
+import io
 import re
+import subprocess
+import tarfile
 import unittest
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from project import ROOT, THEMES, files, name, read
+from project import PACKAGE, ROOT, THEMES, files, name, read
 
 NS = "{https://wiki.freecad.org/Package_Metadata}"
 
@@ -34,6 +38,31 @@ class Versions(unittest.TestCase):
         self.assertEqual(set(licences), {p.name for p in ROOT.glob("LICENSE*")})
         icons = [e.text for e in package.iter(NS + "icon")]
         self.assertEqual([f for f in licences + icons if not (ROOT / f).is_file()], [])
+
+
+class Release(unittest.TestCase):
+    def test_old_entry_point_does_nothing(self):
+        """It is there to replace the one of 0.0.19 and older. Anything in it would run next to init_gui.py."""
+        code = ast.parse(read("InitGui.py")).body
+        self.assertEqual([type(node) for node in code], [ast.Expr], "More than its docstring")
+
+    def test_zip_has_what_users_need(self):
+        """The release is a `git archive`. .gitattributes says what it leaves out."""
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", "--worktree-attributes", "HEAD"],
+                                 capture_output=True)
+        if archive.returncode:
+            self.skipTest("This is not a Git checkout")
+        with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as files:
+            packed = {m.name for m in files.getmembers() if m.isfile()}
+        modules = {name(p) for p in PACKAGE.glob("*.py")}
+        self.assertEqual({p for p in packed if p.startswith("freecad/")}, modules)
+        needed = {"InitGui.py", "package.xml", "README.md", *(p.name for p in ROOT.glob("LICENSE*")),
+                  *(name(p) for p in (ROOT / "translations").glob("*.qm"))}
+        for theme in THEMES:
+            needed |= {f"{theme}/{theme}.cfg", f"{theme}/Blueslate.qss", f"{theme}/pre.FCMacro",
+                       f"{theme}/icons/PartDesign_Pad.svg"}
+        self.assertEqual(needed - packed, set())
+        self.assertEqual({p.split("/")[0] for p in packed} & {"tests", "tools", ".github", "AGENTS.md"}, set())
 
 
 class Links(unittest.TestCase):

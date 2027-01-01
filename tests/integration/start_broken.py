@@ -14,10 +14,6 @@ OFF = {"selection": ["settings"],
        "panels": ["zoom", "compact", "selection", "settings"]}[BROKEN]
 
 
-def report():
-    return dock("Report view").findChild(QtWidgets.QTextEdit).toPlainText()
-
-
 def ribbon_shown():
     return bool(ribbon() and ribbon().isVisible())
 

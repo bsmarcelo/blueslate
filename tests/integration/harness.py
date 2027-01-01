@@ -162,6 +162,10 @@ def blueslate_menu():
     return menu
 
 
+def report():
+    return dock("Report view").findChild(QtWidgets.QTextEdit).toPlainText()
+
+
 # widgets -------------------------------------------------------------------
 def click(widget, pos=None, double=False):
     point = pos if pos is not None else widget.rect().center()

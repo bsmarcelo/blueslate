@@ -12,10 +12,6 @@ from freecad.Blueslate import reorder as blueslate_reorder  # noqa: E402
 from freecad.Blueslate import tree_outline as outline  # noqa: E402
 
 
-def report():
-    return dock("Report view").findChild(QtWidgets.QTextEdit).toPlainText()
-
-
 class Stuck:
     """Stands for a feature whose tool fails to open."""
     Label = "Stuck pad"

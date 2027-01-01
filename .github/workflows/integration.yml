@@ -22,6 +22,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Get the version that the upgrade starts from
+        run: git fetch --depth 1 origin tag v0.0.19
       - name: Install a virtual display
         run: |
           sudo apt-get update

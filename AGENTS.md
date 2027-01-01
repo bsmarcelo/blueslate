@@ -134,8 +134,11 @@ any change to a text, and translate what it reports as missing: the static tests
   applies the `.cfg`, which is the time to save the user's values. An error there stops the theme.
 - `Get...` of a parameter needs a default and can't tell whether it is set. Ask with two defaults and compare.
 - Icons load at start-up, so icon changes need a restart.
-- The add-on's folder can have any name. FreeCAD runs `InitGui.py` with `exec`, so it finds the folder through an
-  imported module. FreeCAD resolves symbolic links before that import, which still gives a valid icon folder.
+- The add-on's folder can have any name, so `ROOT` in `start.py` comes from the module's own path. FreeCAD resolves
+  symbolic links before it imports the package, which still gives a valid icon folder.
+- FreeCAD hides an `ImportError` while it starts `init_gui.py`. Ours catches every error and prints it.
+- FreeCAD runs the `InitGui.py` of every add-on before any `init_gui.py`. Unzipping over an old version keeps the files
+  that the new one doesn't have, so the old modules, `blueslate_*.py`, can still be there, and even run.
 - FreeCAD doesn't add the external icon folder to Qt's `icons:` search path. It looks the files up itself.
 
 FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather than relying on memory.
