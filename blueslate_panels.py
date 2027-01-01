@@ -32,10 +32,7 @@ def fit_free():
 
 
 def busy():
-    try:
-        return bool(Gui.Control.activeDialog())
-    except Exception:
-        return False
+    return Gui.Control.activeDialog()
 
 
 def dock_of(widget):
@@ -358,7 +355,7 @@ class Panels(QtCore.QObject):
                 try:
                     if v.graphicsView().viewport() is port:
                         return v
-                except Exception:
+                except RuntimeError:           # the view was closed
                     continue
         return None
 
@@ -431,7 +428,7 @@ class Panels(QtCore.QObject):
         e = t * t * (3 - 2 * t)
         try:
             camera.write(p0 + (p1 - p0) * e, s0 + (s1 - s0) * e)
-        except Exception:                      # the view was closed
+        except RuntimeError:                   # the view was closed
             t = 1
         self.glide[5] += 1
         if t >= 1:
