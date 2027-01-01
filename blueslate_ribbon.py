@@ -4,17 +4,15 @@
 The original toolbars are never hidden or edited, only squeezed to zero size, so FreeCAD keeps
 controlling which ones apply (for example while a sketch is open) and turning this off is lossless.
 """
-import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
+import blueslate_prefs as prefs
+
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 QUICK = ("File", "Edit", "Clipboard")          # small buttons left of the tabs
 IGNORED = ("Workbench", "Help")                # replaced by the tabs, or already in the menu
 LAST = ("View", "Individual Views", "Structure", "Macro")
-DEFAULT_TABS = ("PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,"
-                "TechDrawWorkbench,BIMWorkbench,CAMWorkbench")
 MISNAMED = ("PartDesign_CompSketches",)        # FreeCAD calls this group of sketch commands "Create Datum"
 MEDIUM = 24                                    # FreeCAD's toolbar icon size that the other sizes are based on
 UNLIMITED = 16777215
@@ -54,7 +52,7 @@ def two_lines(text):
 
 def workbenches():
     """{name: title} of those that are switched on in Preferences."""
-    off = App.ParamGet("User parameter:BaseApp/Preferences/Workbenches").GetString("Disabled", "").split(",")
+    off = prefs.group("Workbenches").GetString("Disabled", "").split(",")
     return {k: getattr(w, "MenuText", k) for k, w in Gui.listWorkbenches().items()
             if k != "NoneWorkbench" and k not in off}
 
@@ -822,7 +820,7 @@ class Ribbon(QtCore.QObject):
     def fill_tabs(self):
         names = workbenches()
         active = Gui.activeWorkbench().name()
-        keys = [k for k in map(str.strip, PARAM.GetString("Tabs", DEFAULT_TABS).split(",")) if k in names]
+        keys = [k for k in prefs.names("Tabs") if k in names]
         if active in names and active not in keys:
             keys.append(active)
         if keys != [self.tabs.tabData(i) for i in range(self.tabs.count())]:
@@ -858,13 +856,13 @@ class Ribbon(QtCore.QObject):
 class ToggleRibbon:
     def GetResources(self):
         return {"MenuText": "Ribbon", "ToolTip": "Shows the Blueslate ribbon instead of the toolbars",
-                "Checkable": PARAM.GetBool("Ribbon", True)}
+                "Checkable": prefs.read("Ribbon")}
 
     def IsActive(self):
         return True
 
     def Activated(self, state=0):
-        PARAM.SetBool("Ribbon", bool(state))
+        prefs.write("Ribbon", bool(state))
         update()
 
 
@@ -894,8 +892,7 @@ def set_form(form):
 def update():
     """Show the ribbon when it is wanted and a Blueslate theme is active."""
     global _ribbon
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ") and PARAM.GetBool("Ribbon", True)
+    on = prefs.themed() and prefs.read("Ribbon")
     if _ribbon is None and on:
         _ribbon = Ribbon()
     if _ribbon:

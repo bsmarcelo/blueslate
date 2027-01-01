@@ -9,12 +9,11 @@ import FreeCAD as App
 from PySide import QtCore, QtWidgets
 
 import blueslate_panels
+import blueslate_prefs as prefs
 import blueslate_ribbon
 from blueslate_panels import busy, overlay_of
 
 Qt = QtCore.Qt
-PREFS = "User parameter:BaseApp/Preferences/"
-PARAM = App.ParamGet(PREFS + "Mod/Blueslate")
 AREAS = {"OverlayLeft": Qt.LeftDockWidgetArea, "OverlayRight": Qt.RightDockWidgetArea}
 BUTTON, MARGIN = 34, 8
 
@@ -25,7 +24,7 @@ def record_key(name):
 
 def recorded(name):
     """The docked panels that were hidden here."""
-    return [n for n in PARAM.GetString(record_key(name), "").split(",") if n]
+    return [n for n in prefs.PARAM.GetString(record_key(name), "").split(",") if n]
 
 
 def give_back(window):
@@ -33,7 +32,7 @@ def give_back(window):
     for name in AREAS:
         for d in filter(None, (window.findChild(QtWidgets.QDockWidget, n) for n in recorded(name))):
             d.show()
-        PARAM.RemString(record_key(name))
+        prefs.PARAM.RemString(record_key(name))
 
 
 class Button(QtWidgets.QToolButton):
@@ -198,7 +197,7 @@ class Fold(QtCore.QObject):
             self.docked = max(self.docked, self.docked_now())
         # the front one of a stack of tabs comes last, and is raised again
         shown.sort(key=lambda d: not d.visibleRegion().isEmpty())
-        PARAM.SetString(record_key(self.name), ",".join(
+        prefs.PARAM.SetString(record_key(self.name), ",".join(
             [n for n in names if n not in [d.objectName() for d in shown]] + [d.objectName() for d in shown]))
         self.leave_focus(shown)
         for d in shown:
@@ -210,7 +209,7 @@ class Fold(QtCore.QObject):
         if not names:
             return
         docks = [d for d in (self.window.findChild(QtWidgets.QDockWidget, n) for n in names) if d]
-        PARAM.RemString(record_key(self.name))
+        prefs.PARAM.RemString(record_key(self.name))
         for d in docks:
             d.show()
         if blueslate_panels.one_panel() and blueslate_panels._panels:
@@ -274,9 +273,9 @@ class Fold(QtCore.QObject):
 
     def cube_height(self):
         """The room that the navigation cube takes in this corner."""
-        cube = App.ParamGet(PREFS + "NaviCube")
+        cube = prefs.group("NaviCube")
         corner = 0 if self.area == Qt.LeftDockWidgetArea else 1
-        if not self.in_3d() or not App.ParamGet(PREFS + "View").GetBool("ShowNaviCube", True) \
+        if not self.in_3d() or not prefs.group("View").GetBool("ShowNaviCube", True) \
                 or cube.GetInt("CornerNaviCube", 1) != corner:
             return 0
         return cube.GetInt("OffsetY", 0) + int(cube.GetInt("CubeSize", 132) * 1.1)

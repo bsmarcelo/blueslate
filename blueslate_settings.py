@@ -12,24 +12,14 @@ from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_compact
 import blueslate_panels
+import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_selection
 import blueslate_shortcuts
 import blueslate_tree
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 SETS = {"Part": "Part", "Sketch": "Sketch", "Assembly": "Assembly"}
-DEFAULTS = {
-    "Ribbon": True, "Tabs": blueslate_ribbon.DEFAULT_TABS,
-    "FeatureTree": True, "ReorderFeatures": True,
-    "OnePanel": True, "FitFree": True, "CompactMode": blueslate_compact.MODES[0],
-    "CollapsePanels": True,
-    "ZoomSmooth": True, "ZoomDuration": 130, "ZoomDrift": 30,
-    "SelectionToolbar": True, "ShortcutBox": True, "ShortcutKey": blueslate_shortcuts.DEFAULT_KEY,
-    **{"Shortcuts" + kind: names for kind, names in blueslate_shortcuts.SETS.items()},
-}
-RANGES = {"ZoomDuration": (40, 400), "ZoomDrift": (0, 100)}
 # The switches among the commands, whose ticks must follow
 COMMANDS = {
     "Ribbon": "ToggleRibbon", "FeatureTree": "ToggleFeatureTree", "ReorderFeatures": "ToggleReorder",
@@ -48,34 +38,21 @@ EFFECTS = {
 
 
 # the stored values --------------------------------------------------------------
-def names_in(text):
-    return [n.strip() for n in text.split(",") if n.strip()]
-
-
 def read(key):
-    default = DEFAULTS[key]
-    if isinstance(default, bool):
-        return PARAM.GetBool(key, default)
-    if isinstance(default, int):
-        low, high = RANGES[key]
-        return min(max(PARAM.GetInt(key, default), low), high)
-    if key == "CompactMode":
-        return blueslate_compact.mode()
-    text = PARAM.GetString(key, default)
-    return portable(QtGui.QKeySequence(text)) if key == "ShortcutKey" else ",".join(names_in(text))
+    """A setting, written in the same way as its field writes it."""
+    value = prefs.read(key)
+    if key == "ShortcutKey":
+        return portable(QtGui.QKeySequence(value))
+    return ",".join(prefs.split(value)) if key == "Tabs" or key.startswith("Shortcuts") else value
 
 
 def write(changes):
     """Store {key: value}, then let them take effect."""
     for key, value in changes.items():
-        kind = {bool: "Bool", int: "Int", str: "String"}[type(DEFAULTS[key])]
-        if value == DEFAULTS[key]:
-            getattr(PARAM, "Rem" + kind)(key)
-        else:
-            getattr(PARAM, "Set" + kind)(key, value)
+        prefs.write(key, value)
         if key in COMMANDS:
             tick(COMMANDS[key], value)
-    for effect in dict.fromkeys(EFFECTS[k] for k in DEFAULTS if k in changes and k in EFFECTS):
+    for effect in dict.fromkeys(EFFECTS[k] for k in prefs.DEFAULTS if k in changes and k in EFFECTS):
         effect()
 
 
@@ -98,7 +75,7 @@ def users_of(key):
     for name in Gui.listCommands():
         command = Gui.Command.get(name)
         # The box makes way for Snap Lock by itself, but only with the default key
-        if command.getShortcut() and not (name == "Draft_Snap_Lock" and portable(key) == DEFAULTS["ShortcutKey"]):
+        if command.getShortcut() and not (name == "Draft_Snap_Lock" and portable(key) == prefs.DEFAULTS["ShortcutKey"]):
             used.append((command.getInfo()["menuText"], command.getShortcut()))
     for group in Gui.getMainWindow().findChildren(QtGui.QActionGroup):    # entries that are no commands themselves
         used += [(a.text(), a.shortcut().toString()) for a in group.actions() if not a.shortcut().isEmpty()]
@@ -126,7 +103,7 @@ class Slider(QtWidgets.QWidget):
     def __init__(self, key, unit):
         super().__init__()
         self.slider = QtWidgets.QSlider(Qt.Horizontal)
-        self.slider.setRange(*RANGES[key])
+        self.slider.setRange(*prefs.RANGES[key])
         self.slider.setMinimumWidth(180)
         label = QtWidgets.QLabel()
         label.setMinimumWidth(52)
@@ -218,7 +195,7 @@ class Tabs(Ordered):
         return ",".join(i.data(Qt.UserRole) for i in self.rows() if i.checkState() == Qt.Checked)
 
     def show_value(self, text):
-        found, chosen = blueslate_ribbon.workbenches(), names_in(text)
+        found, chosen = blueslate_ribbon.workbenches(), prefs.split(text)
         self.list.clear()
         for key in chosen:                     # one that isn't there now can come back
             self.add(key, found.get(key, f"{key} (not available)"), checked=True)
@@ -277,7 +254,7 @@ class Commands(Ordered):
 
     def picked(self, index):
         name = index.data(Qt.UserRole)
-        if name not in names_in(self.value()):
+        if name not in prefs.split(self.value()):
             self.list.setCurrentItem(self.add(name, describe(name), icon_of(name)))
         QtCore.QTimer.singleShot(0, self.edit, self.edit.clear)   # the completer fills it in after this
 
@@ -289,7 +266,7 @@ class Commands(Ordered):
 
     def show_value(self, text):
         self.list.clear()
-        for name in names_in(text):
+        for name in prefs.split(text):
             self.add(name, describe(name), icon_of(name))
         self.list.setCurrentRow(0)
 
@@ -345,7 +322,7 @@ class Dialog(QtWidgets.QDialog):
         self.shown = {}
         for key in self.fields:
             self.reload(key)
-        self.param = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
+        self.param = App.ParamGet(prefs.ROOT + "Mod/Blueslate")
         self.observer = Observer(self.reload)
         self.param.Attach(self.observer)
         self.finished.connect(lambda *_: self.param.Detach(self.observer))
@@ -427,7 +404,7 @@ class Dialog(QtWidgets.QDialog):
 
     def restore(self):
         for key, field in self.fields.items():
-            field.show_value(DEFAULTS[key])
+            field.show_value(prefs.DEFAULTS[key])
 
     def apply(self):
         values = {k: f.value() for k, f in self.fields.items()}
@@ -447,11 +424,6 @@ def note(text):
 
 
 # the menu -----------------------------------------------------------------------------
-def themed():
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    return theme.startswith("Blueslate ")
-
-
 def opened():
     return Gui.getMainWindow().findChild(QtWidgets.QDialog, "BlueslateSettings")
 
@@ -461,7 +433,7 @@ class Settings:
         return {"MenuText": "Settings…", "ToolTip": "All settings of the Blueslate interface"}
 
     def IsActive(self):
-        return themed()
+        return prefs.themed()
 
     def Activated(self, *_):
         dialog = opened() or Dialog(Gui.getMainWindow())
@@ -473,7 +445,7 @@ class Settings:
 def update():
     """The settings do nothing under a stock theme."""
     dialog = opened()
-    if dialog and not themed():
+    if dialog and not prefs.themed():
         dialog.reject()
 
 

@@ -10,10 +10,10 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
+import blueslate_prefs as prefs
 import blueslate_reorder
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
 FAILED = Qt.UserRole + 3                       # the labels of what failed in the rows below
 LABEL = Qt.UserRole + 4                        # the object's label, without the marks that the tree adds
@@ -71,8 +71,7 @@ def top_objects(doc):
 
 
 def colors():
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    return COLORS["Light" if theme.endswith("Light") else "Dark"]
+    return COLORS["Light" if prefs.theme().endswith("Light") else "Dark"]
 
 
 def below(item):
@@ -1209,8 +1208,7 @@ def install():
 def update():
     """Show the feature tree when it is wanted and a Blueslate theme is active."""
     global _panel, _watcher, _edit_watcher
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ") and PARAM.GetBool("FeatureTree", True)
+    on = prefs.themed() and prefs.read("FeatureTree")
     if _panel and lost():
         forget()
     if on and not _panel:
@@ -1256,7 +1254,7 @@ def rearrange():
 
 
 def set_wanted(on):
-    PARAM.SetBool("FeatureTree", bool(on))
+    prefs.write("FeatureTree", bool(on))
     try:
         for a in Gui.Command.get("Blueslate_ToggleFeatureTree").getAction():
             a.setChecked(bool(on))
@@ -1273,7 +1271,7 @@ def changed():
 class ToggleFeatureTree:
     def GetResources(self):
         return {"MenuText": "Feature Tree", "ToolTip": "Shows the Blueslate feature tree instead of FreeCAD's own",
-                "Checkable": PARAM.GetBool("FeatureTree", True)}
+                "Checkable": prefs.read("FeatureTree")}
 
     def IsActive(self):
         return True

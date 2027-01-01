@@ -4,11 +4,10 @@
 A theme's .cfg sets the cube's colours and opacity, and FreeCAD leaves them there under a theme that doesn't set them.
 FreeCAD runs the theme's pre.FCMacro just before it applies the .cfg, which is the moment to save what was there.
 """
-import FreeCAD as App
+import blueslate_prefs as prefs
 
-PREFS = "User parameter:BaseApp/Preferences/"
-CUBE = App.ParamGet(PREFS + "NaviCube")
-SAVED = App.ParamGet(PREFS + "Mod/Blueslate")
+CUBE = prefs.group("NaviCube")
+SAVED = prefs.PARAM
 KEYS = {"BaseColor": "Unsigned", "EmphaseColor": "Unsigned", "HiliteColor": "Unsigned", "InactiveOpacity": "Int"}
 
 
@@ -26,10 +25,6 @@ def put(group, name, kind, new):
         getattr(group, "Set" + kind)(name, new)
 
 
-def themed():
-    return App.ParamGet(PREFS + "MainWindow").GetString("Theme", "").startswith("Blueslate ")
-
-
 def save():
     """Remember the cube, unless a Blueslate theme has set it already. Called by pre.FCMacro."""
     if SAVED.GetBool("CubeSaved", False):
@@ -45,7 +40,7 @@ def update():
         return
     for key, kind in KEYS.items():
         now = value(CUBE, key, kind)
-        if themed():
+        if prefs.themed():
             put(SAVED, "CubeTheme" + key, kind, now)
             continue
         previous = value(SAVED, "CubePrevious" + key, kind)
@@ -54,10 +49,10 @@ def update():
             put(CUBE, key, kind, previous)
         put(SAVED, "CubePrevious" + key, kind, None)
         put(SAVED, "CubeTheme" + key, kind, None)
-    if not themed():
+    if not prefs.themed():
         SAVED.RemBool("CubeSaved")
 
 
 def register():
-    if not themed():                           # FreeCAD closed right after the change of theme
+    if not prefs.themed():                           # FreeCAD closed right after the change of theme
         update()

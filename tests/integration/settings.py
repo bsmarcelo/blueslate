@@ -38,9 +38,9 @@ def press(name):
 
 def stored():
     """The settings that differ from the defaults."""
-    import blueslate_settings
+    import blueslate_prefs
     found = param("Mod/Blueslate").GetContents() or []
-    return {name: value for _, name, value in found if name in blueslate_settings.DEFAULTS}
+    return {name: value for _, name, value in found if name in blueslate_prefs.DEFAULTS}
 
 
 def ticked(command):
@@ -75,6 +75,8 @@ def check_follows():
     trigger("Blueslate_ToggleReorder")
     check(not field("ReorderFeatures").isChecked(), "The page doesn't follow the command")
     trigger("Blueslate_ToggleReorder")
+    check(field("ReorderFeatures").isChecked(), "The page doesn't follow the command back")
+    check(stored() == {}, f"The command stored a default: {stored()}")
     trigger("Blueslate_Settings")
     check(len(dialogs()) == 1, f"{len(dialogs())} pages are open")
     press("Cancel")
@@ -87,7 +89,6 @@ def check_values():
     slider.setValue(55)
     check(not field("ZoomDuration").isEnabled(), "The duration can be changed without smooth zoom")
     press("Apply")
-    param("Mod/Blueslate").RemBool("ReorderFeatures")   # the command stored it, the page only what it changed
     check(stored() == {"CompactMode": "Always", "ZoomSmooth": False, "ZoomDrift": 55}, f"Stored {stored()}")
     check(is_compact(), "Always: the ribbon is wide")
     check([n for n, a in compact_choices().items() if a.isChecked()] == ["Always"], "Always is not ticked")
