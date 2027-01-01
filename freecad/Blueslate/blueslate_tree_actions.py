@@ -6,9 +6,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-import blueslate_reorder
-from blueslate_tree_outline import claimed, is_a, is_shown, is_solid_step, origin_of
-from blueslate_tree_rows import KIND, NAME
+from . import blueslate_reorder
+from .blueslate_tree_outline import claimed, is_a, is_shown, is_solid_step, origin_of
+from .blueslate_tree_rows import KIND, NAME
 
 Qt = QtCore.Qt
 translate = App.Qt.translate

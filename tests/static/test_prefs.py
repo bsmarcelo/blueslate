@@ -4,9 +4,9 @@ import ast
 import re
 import unittest
 
-from project import ROOT, name, read
+from project import PACKAGE, name, read
 
-SOURCE = ast.parse(read("blueslate_prefs.py"))
+SOURCE = ast.parse(read(PACKAGE / "blueslate_prefs.py"))
 
 
 def constant(wanted):
@@ -21,7 +21,7 @@ class Preferences(unittest.TestCase):
     def test_nobody_else_reads_them(self):
         keys = "|".join(("Theme", *DEFAULTS))
         direct = re.compile(rf"\b(?:Get|Set|Rem)(?:Bool|Int|String)\(\s*f?[\"'](?:{keys})[\"']")
-        modules = [p for p in [ROOT / "InitGui.py", *ROOT.glob("blueslate_*.py")] if p.name != "blueslate_prefs.py"]
+        modules = [p for p in PACKAGE.glob("*.py") if p.name != "blueslate_prefs.py"]
         self.assertGreater(len(modules), 10)
         found = [f"{name(p)}:{n}" for p in modules for n, line in enumerate(read(p).splitlines(), 1)
                  if direct.search(line)]

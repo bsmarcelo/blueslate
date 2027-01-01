@@ -30,16 +30,9 @@ ROOT = TESTS.parent
 OUTPUT = TESTS / "output"
 SCREEN = "-screen 0 1400x1100x24"
 TIMEOUT = 240                                  # seconds for one FreeCAD process
-MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
-           "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
-           "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
-           "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py", "blueslate_start.py",
-           "blueslate_window.py", "blueslate_logic.py", "blueslate_text.py",
-           "blueslate_tree_outline.py",
-           "blueslate_tree_rows.py",
-           "blueslate_tree_actions.py",
-           "blueslate_tree_panel.py",
-           "Blueslate Dark", "Blueslate Light", "resources", "translations")
+PARTS = ("InitGui.py", "package.xml", "freecad", "Blueslate Dark", "Blueslate Light", "resources",
+         "translations")
+PACKAGE = pathlib.Path("freecad", "Blueslate")
 
 BROKEN = "broken by tests/run.py"               # the error that a scenario puts into one module
 
@@ -249,14 +242,14 @@ def install(profile, case, addon):
     target = profile / "Mod" / case.folder
     real = profile / "clone" if case.link else target
     real.mkdir(parents=True)
-    for name in MODULES:
+    for name in PARTS:
         source = addon / name
         if source.is_dir():
             shutil.copytree(source, real / name, ignore=shutil.ignore_patterns("__pycache__"))
         elif source.is_file():
             shutil.copy2(source, real / name)
     for name, line in case.options.get("broken", {}).items():
-        with open(real / name, "a", encoding="utf-8") as module:
+        with open(real / PACKAGE / name, "a", encoding="utf-8") as module:
             module.write(f"\n{line}  # {BROKEN}\n")
     if case.link:
         target.parent.mkdir(exist_ok=True)

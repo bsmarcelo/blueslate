@@ -121,7 +121,7 @@ class Titles(unittest.TestCase):
 
 class Module(unittest.TestCase):
     def test_needs_no_freecad(self):
-        tree = ast.parse(project.read("blueslate_logic.py"))
+        tree = ast.parse(project.read(project.PACKAGE / "blueslate_logic.py"))
         found = {n.module if isinstance(n, ast.ImportFrom) else n.names[0].name for n in ast.walk(tree)
                  if isinstance(n, (ast.Import, ast.ImportFrom))}
         self.assertEqual(found, {"collections.abc", "typing"})

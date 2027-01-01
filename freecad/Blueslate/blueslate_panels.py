@@ -14,11 +14,11 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_ribbon
-import blueslate_tree
-from blueslate_logic import Rect, Size, reframe
-from blueslate_window import Views, alive, find_dock, forget_docks, overlays, splitter_of, watch_docks
+from . import blueslate_prefs as prefs
+from . import blueslate_ribbon
+from . import blueslate_tree
+from .blueslate_logic import Rect, Size, reframe
+from .blueslate_window import Views, alive, find_dock, forget_docks, overlays, splitter_of, watch_docks
 
 Qt = QtCore.Qt
 NUMBER = r"[-+]?[\d.]+(?:e[-+]?\d+)?"

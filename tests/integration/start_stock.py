@@ -7,11 +7,11 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_start  # noqa: E402
+from freecad.Blueslate import blueslate_start  # noqa: E402
 
 
 def loaded():
-    return [n for n in blueslate_start.FEATURES if n in sys.modules]
+    return [n for n in blueslate_start.FEATURES if "freecad.Blueslate." + n in sys.modules]
 
 
 def entries():

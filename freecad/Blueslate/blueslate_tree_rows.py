@@ -6,9 +6,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_reorder
-from blueslate_tree_outline import is_shown
+from . import blueslate_prefs as prefs
+from . import blueslate_reorder
+from .blueslate_tree_outline import is_shown
 
 Qt = QtCore.Qt
 translate = App.Qt.translate

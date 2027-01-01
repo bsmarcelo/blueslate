@@ -9,7 +9,7 @@ import sys
 import FreeCAD as App
 import FreeCADGui as Gui
 
-import blueslate_prefs as prefs
+from . import blueslate_prefs as prefs
 
 # It only marks the texts: FreeCAD translates those of a command itself, and looks them up by the command's name
 QT_TRANSLATE_NOOP = App.Qt.QT_TRANSLATE_NOOP
@@ -18,7 +18,7 @@ QT_TRANSLATE_NOOP = App.Qt.QT_TRANSLATE_NOOP
 def run(module, function):
     """Returns what calls a function of a feature."""
     def call():
-        found = sys.modules.get(module)
+        found = sys.modules.get(f"{__package__}.{module}")
         if found:
             getattr(found, function)()
         else:

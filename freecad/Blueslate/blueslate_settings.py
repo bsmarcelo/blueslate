@@ -10,14 +10,14 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_compact
-import blueslate_panels
-import blueslate_prefs as prefs
-import blueslate_ribbon
-import blueslate_selection
-import blueslate_shortcuts
-import blueslate_tree
-from blueslate_commands import tick
+from . import blueslate_compact
+from . import blueslate_panels
+from . import blueslate_prefs as prefs
+from . import blueslate_ribbon
+from . import blueslate_selection
+from . import blueslate_shortcuts
+from . import blueslate_tree
+from .blueslate_commands import tick
 
 Qt = QtCore.Qt
 translate = App.Qt.translate

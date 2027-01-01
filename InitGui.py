@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Start Blueslate. FreeCAD runs this file with exec, so all the work is in a module."""
-import blueslate_start
+"""Nothing to do here: Blueslate starts from freecad/Blueslate/init_gui.py.
 
-blueslate_start.run()
-del blueslate_start
+Up to version 0.0.19 it started from this file. Unzipping a new version over an old one leaves files that the new one
+doesn't have, so this one has to stay until 1.0.0. Without it, the old version would start as well.
+"""

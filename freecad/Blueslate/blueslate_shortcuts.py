@@ -8,10 +8,10 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_text
-import blueslate_ribbon
-from blueslate_ribbon import CommandButton, sizes
+from . import blueslate_prefs as prefs
+from . import blueslate_text
+from . import blueslate_ribbon
+from .blueslate_ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
 SNAP_LOCK = ("DraftWorkbench", "BIMWorkbench")  # the default key is Draft's Snap Lock there

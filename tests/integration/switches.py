@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_prefs as prefs  # noqa: E402
+from freecad.Blueslate import blueslate_prefs as prefs  # noqa: E402
 
 SWITCHES = {"Ribbon": "ToggleRibbon", "FeatureTree": "ToggleFeatureTree", "ReorderFeatures": "ToggleReorder",
             "OnePanel": "OnePanel", "FitFree": "FitFree", "CollapsePanels": "CollapsePanels",

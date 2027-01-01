@@ -72,7 +72,7 @@ def check_lists():
         found = [r for r in rows if r == f"{name}   (PartDesign)"]
         check(len(found) == 1, f"The search lists {name} {len(found)} times")
 
-    import blueslate_settings
+    from freecad.Blueslate import blueslate_settings
     commands = blueslate_settings.Commands()
     commands.fill()
     items = [commands.model.item(i) for i in range(commands.model.rowCount())]

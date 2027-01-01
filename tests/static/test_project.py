@@ -20,7 +20,7 @@ class Versions(unittest.TestCase):
         self.assertEqual(versions, [newest] * 3)
 
     def test_package_and_packs_have_the_same_limits(self):
-        """FreeCAD checks only the package's own limit before it runs InitGui.py."""
+        """FreeCAD checks only the package's own limit before it starts the add-on."""
         package = ET.parse(ROOT / "package.xml").getroot()
         least = package.findtext(NS + "freecadmin")
         self.assertRegex(least or "", r"^\d+\.\d+\.\d+$")

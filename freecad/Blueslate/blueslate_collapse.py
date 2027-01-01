@@ -8,11 +8,11 @@ stores. Their names are therefore kept in Mod/Blueslate until they are back, als
 import FreeCAD as App
 from PySide import QtCore, QtWidgets
 
-import blueslate_panels
-import blueslate_prefs as prefs
-import blueslate_ribbon
-from blueslate_panels import busy, overlay_of
-from blueslate_window import VIEWER, docks, find_dock, overlays, splitter_of
+from . import blueslate_panels
+from . import blueslate_prefs as prefs
+from . import blueslate_ribbon
+from .blueslate_panels import busy, overlay_of
+from .blueslate_window import VIEWER, docks, find_dock, overlays, splitter_of
 
 Qt = QtCore.Qt
 translate = App.Qt.translate

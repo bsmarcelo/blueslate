@@ -41,7 +41,7 @@ def none_after(point, when):
 
 def would_offer(when):
     """The selection is one that the toolbar has commands for, or the check before says nothing."""
-    import blueslate_selection
+    from freecad.Blueslate import blueslate_selection
     check(blueslate_selection.Picked().commands(), f"There is nothing to offer {when}")
 
 
@@ -55,7 +55,7 @@ def reset_view():
 
 def check_place():
     """Never on the clicked point, always inside the free part of the view, wherever the part is."""
-    import blueslate_panels
+    from freecad.Blueslate import blueslate_panels
     focus = QtWidgets.QApplication.focusWidget()
     active = QtWidgets.QApplication.activeWindow()
     before = view().getCamera()

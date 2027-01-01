@@ -6,7 +6,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SKIP = {".git", ".cache", "output", "__pycache__"}
 THEMES = ("Blueslate Dark", "Blueslate Light")
-sys.path.insert(0, str(ROOT))                  # for blueslate_logic, which needs no FreeCAD
+PACKAGE = ROOT / "freecad" / "Blueslate"
+# For blueslate_logic, which needs no FreeCAD. Imported as part of its package it would, where FreeCAD's own `freecad`
+# package is installed: Python takes that one.
+sys.path.append(str(PACKAGE))
 
 
 def files(*suffixes):

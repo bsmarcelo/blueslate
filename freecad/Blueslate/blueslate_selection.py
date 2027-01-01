@@ -10,11 +10,11 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_prefs as prefs
-from blueslate_panels import busy, free_rect
-from blueslate_ribbon import CommandButton
-from blueslate_shortcuts import actions_of
-from blueslate_window import Views
+from . import blueslate_prefs as prefs
+from .blueslate_panels import busy, free_rect
+from .blueslate_ribbon import CommandButton
+from .blueslate_shortcuts import actions_of
+from .blueslate_window import Views
 
 Qt = QtCore.Qt
 DELAY = 250                                    # ms after the click

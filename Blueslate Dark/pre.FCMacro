@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """FreeCAD runs this just before it applies the theme. An error here would stop it."""
 try:
-    import blueslate_cube
+    from freecad.Blueslate import blueslate_cube
     blueslate_cube.save()
 except Exception as e:
     import FreeCAD

@@ -8,10 +8,10 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_text
-from blueslate_logic import fit_groups, group_title, two_lines
-from blueslate_window import overlays
+from . import blueslate_prefs as prefs
+from . import blueslate_text
+from .blueslate_logic import fit_groups, group_title, two_lines
+from .blueslate_window import overlays
 
 Qt = QtCore.Qt
 translate = App.Qt.translate

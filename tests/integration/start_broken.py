@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_start  # noqa: E402
+from freecad.Blueslate import blueslate_start  # noqa: E402
 
 BROKEN = next(iter(OPTIONS["broken"])).removesuffix(".py")
 OFF = {"blueslate_selection": ["blueslate_settings"],
@@ -31,7 +31,7 @@ def main():
     check(told == OFF, f"Reported as off: {told}, not {OFF}")
 
     def working():
-        return [n for n in blueslate_start.FEATURES if n in sys.modules]
+        return [n for n in blueslate_start.FEATURES if "freecad.Blueslate." + n in sys.modules]
     check(working() == [n for n in blueslate_start.FEATURES if n != BROKEN and n not in OFF], f"Loaded: {working()}")
 
     doc = new_part()

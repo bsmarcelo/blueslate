@@ -62,7 +62,7 @@ def main():
     wait(300)
 
     # dragging over the eyes, there and back, also when the pointer skips rows
-    from blueslate_tree_outline import is_shown
+    from freecad.Blueslate.blueslate_tree_outline import is_shown
 
     def shown():
         return [is_shown(o) for o in (first, middle, last)]

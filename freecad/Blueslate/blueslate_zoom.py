@@ -9,9 +9,9 @@ import math
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_panels
-import blueslate_prefs as prefs
-from blueslate_window import Views
+from . import blueslate_panels
+from . import blueslate_prefs as prefs
+from .blueslate_window import Views
 
 Qt = QtCore.Qt
 VIEW = prefs.group("View")

@@ -9,7 +9,7 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 from harness import *  # noqa: E402, F403
 from checks import block, differences, extent, order, snapshot  # noqa: E402
 
-import blueslate_reorder as reorder  # noqa: E402
+from freecad.Blueslate import blueslate_reorder as reorder  # noqa: E402
 import Part  # noqa: E402
 
 V = App.Vector
@@ -75,7 +75,7 @@ def check_block():
     unchanged("the tip moved up")
 
     # rolled back: what is behind the bar stays there
-    import blueslate_tree_actions
+    from freecad.Blueslate import blueslate_tree_actions
     blueslate_tree_actions.roll_to(body, doc.PocketB)
     refuses(doc, "Rim", "Pad", "rollback bar")
     refuses(doc, "PocketA", "Rim", "rollback bar")

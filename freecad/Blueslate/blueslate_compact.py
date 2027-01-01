@@ -11,12 +11,12 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-import blueslate_collapse
-import blueslate_panels
-import blueslate_prefs as prefs
-import blueslate_ribbon
-from blueslate_logic import choose, form
-from blueslate_window import docks, overlays
+from . import blueslate_collapse
+from . import blueslate_panels
+from . import blueslate_prefs as prefs
+from . import blueslate_ribbon
+from .blueslate_logic import choose, form
+from .blueslate_window import docks, overlays
 
 Qt = QtCore.Qt
 MODES = prefs.CHOICES["CompactMode"]

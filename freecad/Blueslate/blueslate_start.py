@@ -16,7 +16,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore
 
-import blueslate_prefs as prefs
+from . import blueslate_prefs as prefs
 
 translate = App.Qt.translate
 
@@ -37,6 +37,8 @@ FEATURES = {
 NOTES = {"blueslate_panels": ("HiddenPanels",),
          "blueslate_compact": ("CompactOverlayLeft", "CompactOverlayRight", "CollapsedOverlayLeft",
                                "CollapsedOverlayRight")}
+# The add-on's folder can have any name. abspath keeps a symbolic link in Mod as it is.
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 _failed = set()                                # names of modules, each of which is reported once
 
 
@@ -46,7 +48,7 @@ def load(name):
     if name in _failed:
         return None
     try:
-        return importlib.import_module(name)
+        return importlib.import_module("." + name, __package__)
     except Exception as error:                 # a module can fail in any way, and the others must still work
         source = source_of(error) or name
         if source not in _failed:
@@ -75,7 +77,7 @@ def noted(name):
 
 def refresh(name):
     """Bring a feature in step with the theme. Under a stock theme, only one that runs or has something to give back."""
-    module = load(name) if prefs.themed() or noted(name) else sys.modules.get(name)
+    module = load(name) if prefs.themed() or noted(name) else sys.modules.get(f"{__package__}.{name}")
     if module:
         module.update()
 
@@ -91,9 +93,7 @@ def refresh_all(change):
 def sync_icons():
     """Return True when the icon setting had to change."""
     icons, saved = prefs.group("Bitmaps/ExternalTheme"), prefs.PARAM
-    # The add-on's folder can have any name. abspath keeps a symbolic link in Mod as it is.
-    root = os.path.dirname(os.path.abspath(__file__))
-    folder = os.path.join(root, prefs.theme(), "icons").replace("\\", "/")
+    folder = os.path.join(ROOT, prefs.theme(), "icons").replace("\\", "/")
     path = icons.GetString("Path", "")
     ours = saved.GetBool("Active", False)
     if prefs.themed() and os.path.isdir(folder):
@@ -151,7 +151,7 @@ def refresh_cube():
 def run():
     texts = load("blueslate_text")             # first, because FreeCAD translates each command when it is shown
     if texts:
-        texts.start()
+        texts.start(ROOT)
     observer = ThemeObserver()
     prefs.WINDOW.Attach(observer)
     Gui._blueslate_theme_observer = (prefs.WINDOW, observer)  # keep both alive
