@@ -51,8 +51,3 @@ def update():
         put(SAVED, "CubeTheme" + key, kind, None)
     if not prefs.themed():
         SAVED.RemBool("CubeSaved")
-
-
-def register():
-    if not prefs.themed():                           # FreeCAD closed right after the change of theme
-        update()

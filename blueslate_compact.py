@@ -15,7 +15,6 @@ import blueslate_collapse
 import blueslate_panels
 import blueslate_prefs as prefs
 import blueslate_ribbon
-from blueslate_commands import Toggle
 
 Qt = QtCore.Qt
 MODES = prefs.CHOICES["CompactMode"]
@@ -228,35 +227,6 @@ class Compact(QtCore.QObject):
         blueslate_ribbon.set_form(blueslate_ribbon.FULL)
 
 
-class CompactMode:
-    """A submenu with the three choices."""
-
-    def GetResources(self):
-        return {"MenuText": "Compact Mode", "ToolTip": "Narrows the ribbon and the floating panels"}
-
-    def GetCommands(self):
-        return tuple("Blueslate_Compact" + m for m in MODES)
-
-
-class Choice:
-    TIPS = {"Automatic": "Compact mode in windows narrower than 1,100 or lower than 600 pixels",
-            "Always": "Compact mode in any window",
-            "Never": "No compact mode"}
-
-    def __init__(self, name):
-        self.name = name
-
-    def GetResources(self):
-        return {"MenuText": self.name, "ToolTip": self.TIPS[self.name], "Checkable": mode() == self.name}
-
-    def IsActive(self):
-        return _compact is not None
-
-    def Activated(self, *_):
-        prefs.write("CompactMode", self.name)
-        changed()
-
-
 def mark():
     """Tick the current choice."""
     # FreeCAD keeps the actions of a submenu with its parent
@@ -288,13 +258,3 @@ def changed():
     mark()
     if _compact:
         _compact.check()
-
-
-def register():
-    for m in MODES:
-        Gui.addCommand("Blueslate_Compact" + m, Choice(m))
-    Gui.addCommand("Blueslate_CompactMode", CompactMode())
-    Gui.addCommand("Blueslate_CollapsePanels", Toggle(
-        "Collapse Panels", "In compact mode, collapses side panels into a button when they leave too little room",
-        "CollapsePanels", changed))
-    QtCore.QTimer.singleShot(100, update)      # after the ribbon and the panels are in place

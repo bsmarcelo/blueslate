@@ -17,7 +17,6 @@ from PySide import QtCore, QtWidgets
 import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_tree
-from blueslate_commands import Toggle
 
 Qt = QtCore.Qt
 VIEWER = "Gui::View3DInventorViewer"
@@ -200,7 +199,7 @@ class Panels(QtCore.QObject):
                 a.triggered.connect(self.fitted)   # runs after FreeCAD's own fit, which is synchronous
                 self.fits.append(a)
         self.attach()
-        self.restore_hidden()
+        restore_hidden(self.mw)
         self.look.start()
 
     def close(self):
@@ -217,7 +216,7 @@ class Panels(QtCore.QObject):
                 pass
         blueslate_tree.set_properties(False)
         self.arrange(False, stacked=True)
-        self.restore_hidden()
+        restore_hidden(self.mw)
 
     def halt(self):
         self.glide = None
@@ -273,7 +272,7 @@ class Panels(QtCore.QObject):
         blueslate_tree.set_properties(on and self.properties_share_place())
         if not on:
             self.arrange(False, stacked=True)
-            self.restore_hidden()
+            restore_hidden(self.mw)
 
     def docks(self):
         tree = find_dock(self.mw, "Tree view", "Model")
@@ -332,13 +331,6 @@ class Panels(QtCore.QObject):
                 hidden.discard(d.objectName())
                 d.show()
         prefs.PARAM.SetString("HiddenPanels", ",".join(sorted(hidden)))
-
-    def restore_hidden(self):
-        for name in filter(None, prefs.PARAM.GetString("HiddenPanels", "").split(",")):
-            d = find_dock(self.mw, name)
-            if d:
-                d.show()
-        prefs.PARAM.SetString("HiddenPanels", "")
 
     # free area --------------------------------------------------------------
     def attach(self, *_):
@@ -447,6 +439,15 @@ class Panels(QtCore.QObject):
             self.moves.stop()
 
 
+def restore_hidden(window):
+    """Show the docked panels that were hidden here, also in an earlier session."""
+    for name in filter(None, prefs.PARAM.GetString("HiddenPanels", "").split(",")):
+        d = find_dock(window, name)
+        if d:
+            d.show()
+    prefs.PARAM.SetString("HiddenPanels", "")
+
+
 _panels = None
 listeners = []                                 # run after each look at the panels
 
@@ -462,18 +463,11 @@ def update():
         _panels.close()
         _panels.deleteLater()
         _panels = None
+    elif not on:
+        restore_hidden(Gui.getMainWindow())    # the theme changed while FreeCAD was closed
 
 
 def changed():
     """The setting was changed."""
     if _panels:
         _panels.reset()
-
-
-def register():
-    Gui.addCommand("Blueslate_OnePanel", Toggle(
-        "One Panel at a Time", "Shows a tool's Tasks panel in place of the tree, and properties as a tab", "OnePanel",
-        changed))
-    Gui.addCommand("Blueslate_FitFree", Toggle(
-        "Fit Beside Panels", "Fits and keeps the model in the part of the view that panels leave free", "FitFree"))
-    QtCore.QTimer.singleShot(50, update)       # after the feature tree is in place

@@ -8,7 +8,6 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
-from blueslate_commands import Toggle
 
 Qt = QtCore.Qt
 QUICK = ("File", "Edit", "Clipboard")          # small buttons left of the tabs
@@ -892,9 +891,3 @@ def changed():
     update()
     if _ribbon and _ribbon.bar:
         _ribbon.fill_tabs()
-
-
-def register():
-    Gui.addCommand("Blueslate_ToggleRibbon", Toggle(
-        "Ribbon", "Shows the Blueslate ribbon instead of the toolbars", "Ribbon", update))
-    QtCore.QTimer.singleShot(0, update)

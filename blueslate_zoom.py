@@ -171,7 +171,3 @@ def update():
         _zoomer.detach()
         _zoomer.deleteLater()
         _zoomer = None
-
-
-def register():
-    QtCore.QTimer.singleShot(0, update)
