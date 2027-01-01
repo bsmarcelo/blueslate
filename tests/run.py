@@ -59,6 +59,8 @@ SCENARIOS = [
     scenario("search_groups"),
     scenario("search_focus", layout="docked-combined"),
     scenario("search_focus[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("search_no_match", layout="docked-combined"),
+    scenario("search_no_match[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("sketch_label", layout="docked-combined"),
     scenario("sketch_label[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("group_names", layout="docked-combined"),

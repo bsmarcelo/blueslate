@@ -403,6 +403,7 @@ class WorkbenchTabs(QtWidgets.QTabBar):
 
 # Groups whose entries are workbenches, which the search lists anyway, or files, macros and windows
 NOT_LISTED = ("Std_Workbench", "Std_RecentFiles", "Std_RecentMacros", "Std_WindowsMenu")
+MATCHED = Qt.UserRole + 1                      # what the search compares with the typed text
 
 
 class CommandSearch(QtWidgets.QLineEdit):
@@ -421,6 +422,7 @@ class CommandSearch(QtWidgets.QLineEdit):
         self.setFixedWidth(220)
         self.model = QtGui.QStandardItemModel(self)
         c = QtWidgets.QCompleter(self.model, self)
+        c.setCompletionRole(MATCHED)
         c.setFilterMode(Qt.MatchContains)
         c.setCaseSensitivity(Qt.CaseInsensitive)
         c.setMaxVisibleItems(12)
@@ -429,6 +431,7 @@ class CommandSearch(QtWidgets.QLineEdit):
         c.activated[QtCore.QModelIndex].connect(self.picked)
         self.setCompleter(c)
         self.returnPressed.connect(self.first)
+        self.textEdited.connect(self.explain)  # comes before Qt opens the list
         c.popup().installEventFilter(self)
         QtWidgets.QApplication.instance().focusChanged.connect(self.remember)
 
@@ -517,8 +520,22 @@ class CommandSearch(QtWidgets.QLineEdit):
         for _, text, key, active in sorted(rows, key=lambda r: (not r[3], r[0])):
             item = QtGui.QStandardItem(text)
             item.setData(key, Qt.UserRole)
+            item.setData(text, MATCHED)
             item.setEnabled(bool(active))
             self.model.appendRow(item)
+        self.note = QtGui.QStandardItem("No match in the workbenches opened so far")
+        self.note.setEnabled(False)
+        # the grey of "More" beside it, because the grey of a disabled command is too faint to read a sentence in
+        more = self.parent().findChild(QtWidgets.QToolButton, "RibbonMore")
+        self.note.setForeground(more.palette().color(QtGui.QPalette.ButtonText))
+        self.model.appendRow(self.note)
+
+    def explain(self, text):
+        """Without a match, list a note that says why. FreeCAD knows a workbench's commands only once it was opened."""
+        self.note.setData("", MATCHED)
+        self.completer().setCompletionPrefix(text)
+        if text and not self.completer().completionCount():
+            self.note.setData(text, MATCHED)   # so that the note is the one match
 
     def first(self):
         index = self.completer().popup().currentIndex()
