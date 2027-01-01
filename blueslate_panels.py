@@ -68,6 +68,15 @@ def find_dock(mw, *names):
     return None
 
 
+def alive(port):
+    """Whether Qt still has this 3D view. The view of a closed document is gone, and only its name is left."""
+    try:
+        port.objectName()
+    except RuntimeError:
+        return False
+    return True
+
+
 # the free part of a 3D view --------------------------------------------------
 def free_rect(port):
     """The part of the 3D view that overlay panels leave free, in its own pixels."""

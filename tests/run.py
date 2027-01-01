@@ -123,6 +123,7 @@ SCENARIOS = [
     scenario("zoom_amount", layout="docked-combined"),
     scenario("zoom_drift", layout="docked-combined"),
     scenario("zoom_safety", layout="docked-combined"),
+    scenario("closed_views", layout="docked-combined"),
     scenario("preview_colours", layout="docked-combined"),
     scenario("preview_colours[light]", layout="docked-combined", theme="Blueslate Light"),
     scenario("cube", layout="docked-combined", theme=None, phases=2),
