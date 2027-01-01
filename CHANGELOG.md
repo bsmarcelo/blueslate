@@ -6,6 +6,10 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.20] - 2027-01-01
+
+This version moves Blueslate's code to another folder. It was tested on Linux only, not on Windows or macOS.
+
 ### Changed
 
 - Blueslate's code is now in `freecad/Blueslate/`, the layout that FreeCAD recommends, so that its modules can't clash
