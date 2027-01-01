@@ -50,7 +50,7 @@ def is_shown(obj):
 def is_a(obj, kind):
     try:
         return obj.isDerivedFrom(kind)
-    except Exception:
+    except ReferenceError:                     # the object was deleted
         return False
 
 
@@ -61,8 +61,9 @@ def is_solid_step(obj):
 
 def claimed(obj):
     try:
-        return [o for o in obj.ViewObject.claimChildren() if o]
-    except Exception:
+        view = obj.ViewObject                  # some kinds of objects have none
+        return [o for o in view.claimChildren() if o] if view else []
+    except ReferenceError:                     # the object was deleted
         return []
 
 
@@ -996,8 +997,8 @@ class FeatureTree(QtWidgets.QWidget):
         if kind != "plane":
             try:
                 obj.ViewObject.doubleClicked()
-            except Exception:
-                Gui.ActiveDocument.setEdit(obj)
+            except Exception as e:             # any part of FreeCAD or an add-on can run here
+                App.Console.PrintError(f"Blueslate: {obj.Label} could not be opened: {type(e).__name__}: {e}\n")
 
     def renamed(self, item, column):
         if self.busy or column:

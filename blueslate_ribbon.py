@@ -502,7 +502,7 @@ class CommandSearch(QtWidgets.QLineEdit):
                 elif text and actions:
                     rows.append(((text.lower(), 0), text + source, "cmd:" + name, actions[0].isEnabled()))
                     listed.add((text, source, actions[0].toolTip()))
-            except Exception:
+            except RuntimeError:               # Qt has deleted the action, such as with its menu
                 continue
         # Running a group itself would always take its first entry, so list the entries instead. Leave out those that
         # are listed as a command of their own. Different commands can share a name, but not the tooltip as well.

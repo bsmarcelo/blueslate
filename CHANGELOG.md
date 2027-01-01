@@ -26,6 +26,8 @@ All notable changes to Blueslate are listed here. The format follows
   effect. This affected the ribbon, the feature tree, reordering, the selection toolbar and the shortcut box (#102).
 - If FreeCAD's theme was chosen while FreeCAD was closed, docked panels that One Panel at a Time had hidden are shown
   again. They used to stay hidden (#103).
+- If a feature can't be opened from the feature tree, the Report view says why. Blueslate used to hide the error and
+  open the feature in another way (#104).
 
 ## [0.0.18] - 2027-01-01
 

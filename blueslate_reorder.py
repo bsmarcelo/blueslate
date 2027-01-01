@@ -52,10 +52,7 @@ def links(obj, prop):
     """The (object, names) pairs in a link property."""
     if "Link" not in obj.getTypeIdOfProperty(prop):
         return []
-    try:
-        value = getattr(obj, prop)
-    except Exception:
-        return []
+    value = getattr(obj, prop)
     if isinstance(value, tuple) and len(value) == 2 and hasattr(value[0], "Name"):
         value = [value]
     found = []
@@ -155,9 +152,10 @@ def matching(shape, old):
 def element(obj, name):
     """A copy of the face, edge or point that a name stands for, or None."""
     try:
-        shape = obj.getSubObject(name)
-        return shape.copy() if shape and shape.ShapeType in ("Vertex", "Edge", "Face") else None
-    except Exception:
+        shape = obj.getSubObject(name)         # a name that it doesn't have gives an empty shape
+        found = shape and not shape.isNull() and shape.ShapeType in ("Vertex", "Edge", "Face")
+        return shape.copy() if found else None
+    except App.Base.FreeCADError:              # OpenCASCADE can't make it
         return None
 
 
