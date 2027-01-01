@@ -6,6 +6,10 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `SECURITY.md` says how to report a security problem privately (#131).
+
 ### Changed
 
 - The feature tree makes the rows below a folded one only when you unfold it. Objects that are inside several others
