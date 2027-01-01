@@ -52,6 +52,8 @@ SCENARIOS = [
     scenario("folder[symlink]", theme=None, link=True, phases=2),
     scenario("folder_moved", script="folder", theme=None, phases=3, move="Blueslate-0.0.2", moved=True),
     scenario("ribbon"),
+    scenario("ribbon_labels", layout="docked-combined"),
+    scenario("ribbon_labels[large]", layout="floating-separate", theme="Blueslate Light", dpi=125),
     scenario("search_switch"),
     scenario("search_choice"),
     scenario("search_groups"),
@@ -236,6 +238,8 @@ def run_phase(args, case, profile, addon, phase):
     extra = dict(BLUESLATE_TESTS=str(TESTS / "integration"), BLUESLATE_RESULT=str(result),
                  BLUESLATE_SHOTS=str(profile / "shots"), BLUESLATE_PHASE=str(phase), BLUESLATE_ADDON=str(addon),
                  BLUESLATE_OPTIONS=json.dumps(dict(case.options, layout=case.layout, theme=case.theme)))
+    if "dpi" in case.options:                  # larger text, as in the system's settings
+        extra["QT_FONT_DPI"] = str(case.options["dpi"])
     with open(log, "wb") as out:
         process = subprocess.Popen(command(args, TESTS / "integration" / f"{case.script}.py"),
                                    env=environment(args, profile, extra), stdout=out, stderr=subprocess.STDOUT,

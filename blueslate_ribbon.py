@@ -20,10 +20,17 @@ UNLIMITED = 16777215
 FULL, ROW, TABS = 0, 1, 2                     # forms: with names, one row of small icons, and only the tabs
 
 
+def line():
+    """Height of a line of the ribbon's text, whose size the stylesheet sets to 8 pt."""
+    font = QtWidgets.QApplication.font()
+    font.setPointSize(8)
+    return QtGui.QFontMetrics(font).lineSpacing()
+
+
 def sizes(toolbar=MEDIUM):
     """Small icon, large icon, height of a group's buttons, and that height in compact mode, for a toolbar icon size."""
     small, large = round(20 * toolbar / MEDIUM), round(28 * toolbar / MEDIUM)
-    return small, large, max(large + 36, 2 * small + 17), small + 10
+    return small, large, max(large + 36, large + 2 * line() + 6, 2 * small + 17), small + 10
 
 
 def toolbar_size():
@@ -209,7 +216,7 @@ class Groups(QtWidgets.QWidget):
                 item.widget().hide()
                 item.widget().deleteLater()
         height, compact_height = sizes(toolbar_size())[2:]
-        self.setFixedHeight(compact_height + 4 if _form else height + 24)
+        self.setFixedHeight(compact_height + 4 if _form else height + max(24, line() + 9))
         self.groups = [Group(t, e, self, _form != FULL) for t, e in specs]
         for g in self.groups:
             self.row.addWidget(g)
