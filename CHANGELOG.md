@@ -6,6 +6,10 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page opens faster once many workbenches are loaded, and the command search fills faster (#145).
+
 ## [0.0.20] - 2027-01-01
 
 This version moves Blueslate's code to another folder. It was tested on Linux only, not on Windows or macOS.

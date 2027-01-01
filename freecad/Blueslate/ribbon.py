@@ -45,8 +45,37 @@ def clean(text):
     return text.replace("&", "").rstrip(".… ").strip()
 
 
+class Titles(QtCore.QObject):
+    """The titles read so far. Reading those of all commands takes a while, and the settings page does it for each of
+    its lists. Forgotten when they can have changed: with the language, and when a workbench is activated.
+    """
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.known = {}
+        window.installEventFilter(self)
+        window.workbenchActivated.connect(self.forget)
+
+    def forget(self, *_):
+        self.known.clear()
+
+    def eventFilter(self, window, event):
+        if event.type() == QtCore.QEvent.LanguageChange:
+            self.forget()
+        return False
+
+
 def command_title(name):
     """What FreeCAD calls a command in its menus, in the user's language."""
+    global _titles
+    if not _titles:
+        _titles = Titles(Gui.getMainWindow())
+    if name not in _titles.known:
+        _titles.known[name] = read_title(name)
+    return _titles.known[name]
+
+
+def read_title(name):
     actions = Gui.Command.get(name).getAction()
     # A list of files or windows can have a single entry, whose text isn't the name of the command
     text = actions[0].text() if len(actions) == 1 and name not in NOT_LISTED else texts.of_command(name)
@@ -876,6 +905,7 @@ class Ribbon(QtCore.QObject):
 
 
 _ribbon = None
+_titles = None
 _form = FULL
 
 
