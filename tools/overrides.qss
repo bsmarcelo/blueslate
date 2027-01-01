@@ -130,7 +130,7 @@ QToolBar#BlueslateRibbon { background-color: @PrimaryColor; border: none; border
 #RibbonBody, #RibbonGroups, #RibbonPage { background-color: transparent; }
 #RibbonGroup { background-color: transparent; border: none; border-right: 1px solid @GeneralBorderColor; }
 #RibbonGroupLabel { color: @BlueslateDimTextColor; background-color: transparent; border: none; font-size: 8pt; }
-QToolBar QToolButton#RibbonLarge { padding: 3px 5px; border-radius: 6px; font-size: 8pt; }
+QToolBar QToolButton#RibbonLarge { padding: 0px 5px; border-radius: 6px; font-size: 8pt; }
 QToolBar QToolButton#RibbonSmall { padding: 3px; border-radius: 6px; }
 QToolBar QToolButton#RibbonLarge[popupMode="1"] { padding-right: 15px; }
 QToolBar QToolButton#RibbonSmall[popupMode="1"] { padding-right: 13px; }

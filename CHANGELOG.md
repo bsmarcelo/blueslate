@@ -18,6 +18,8 @@ All notable changes to Blueslate are listed here. The format follows
   anything, or, without a match, to save and close the settings (#70).
 - The feature tree stays as it is when you edit a feature. Rows that a click on the model had unfolded folded up again,
   and rows that you had folded opened again around a selected feature (#66).
+- Labels of two lines in the ribbon are whole. Letters such as g and p lost their tails, and with larger text in the
+  system's settings more was cut (#63).
 - A folded row of the feature tree is marked when a feature inside it failed, and its tooltip names the feature (#64).
 - In a narrow window the ribbon shows only whole workbench tabs. The one at the edge was cut in the middle of its name,
   beside a torn edge, and the arrows that scroll the tabs could hardly be seen (#73).
