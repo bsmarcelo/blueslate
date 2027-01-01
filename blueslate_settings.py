@@ -90,6 +90,27 @@ def portable(keys):
     return keys.toString(QtGui.QKeySequence.PortableText)
 
 
+def users_of(key):
+    """What else has this key, or a sequence that starts with it or that it starts with."""
+    if key.isEmpty():
+        return []
+    used = [("Command search", "Ctrl+K")] if read("Ribbon") else []
+    for name in Gui.listCommands():
+        command = Gui.Command.get(name)
+        # The box makes way for Snap Lock by itself, but only with the default key
+        if command.getShortcut() and not (name == "Draft_Snap_Lock" and portable(key) == DEFAULTS["ShortcutKey"]):
+            used.append((command.getInfo()["menuText"], command.getShortcut()))
+    for group in Gui.getMainWindow().findChildren(QtGui.QActionGroup):    # entries that are no commands themselves
+        used += [(a.text(), a.shortcut().toString()) for a in group.actions() if not a.shortcut().isEmpty()]
+    found = {}
+    for name, text in used:
+        other = QtGui.QKeySequence(text)
+        none = QtGui.QKeySequence.NoMatch      # not false in Python
+        if key.matches(other) != none or other.matches(key) != none:
+            found[blueslate_ribbon.clean(name) + ("" if other == key else f" ({text})")] = other == key
+    return sorted(found, key=found.get, reverse=True)       # those with just this key come first
+
+
 # the fields: each has value() and show_value() ---------------------------------------
 class Check(QtWidgets.QCheckBox):
     value = QtWidgets.QCheckBox.isChecked
@@ -122,9 +143,21 @@ class Key(QtWidgets.QWidget):
         super().__init__()
         self.edit = QtWidgets.QKeySequenceEdit()
         self.edit.setClearButtonEnabled(True)
-        row = QtWidgets.QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(self.edit)
+        self.warning = note("")
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(self.edit)
+        column.addWidget(self.warning)
+        self.edit.keySequenceChanged.connect(self.warn)
+        self.warn()
+
+    def warn(self, *_):
+        names = users_of(self.edit.keySequence())
+        if len(names) > 3:
+            names[2:] = [f"{len(names) - 2} more"]
+        names = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+        self.warning.setText(f"⚠ Already used by {names}. Choose another key, or neither will work reliably.")
+        self.warning.setVisible(bool(names))
 
     def value(self):
         return portable(self.edit.keySequence())

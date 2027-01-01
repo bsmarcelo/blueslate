@@ -64,6 +64,8 @@ SCENARIOS = [
     scenario("view_menu", phases=3),
     scenario("settings"),
     scenario("settings[light]", theme="Blueslate Light"),
+    scenario("settings_key", layout="docked-combined"),
+    scenario("settings_key[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("settings_enter"),
     scenario("settings_enter[light]", layout="docked-combined", theme="Blueslate Light"),
     scenario("toolbar_flash", layout="docked-combined"),
