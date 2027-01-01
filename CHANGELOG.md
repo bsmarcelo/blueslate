@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Blueslate no longer starts on FreeCAD versions before 26.3, which it doesn't support. Only its themes were held back
+  there, and the rest of it ran (#97).
+
 ## [0.0.18] - 2027-01-01
 
 ### Fixed
