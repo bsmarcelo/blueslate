@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_tree  # noqa: E402
+import blueslate_tree_actions as actions  # noqa: E402
 
 
 class Broken(Exception):
@@ -58,7 +58,7 @@ def main():
     panel = mw().findChild(QtWidgets.QWidget, "FeatureTreePanel")
     pad, pocket, fillet, body = (doc.getObject(n) for n in ("Pad", "Pocket", "Fillet", "Body"))
     row_of("Fillet")
-    is_solid_step = blueslate_tree.is_solid_step
+    is_solid_step = actions.is_solid_step
 
     def rename():
         item = row_of("Pocket")
@@ -67,30 +67,31 @@ def main():
         panel.busy = False
         panel.own_object = lambda _: FailsAfterLabel(pocket)
         try:
-            panel.renamed(item, 0)
+            panel.act.renamed(item, 0)
         finally:
             del panel.own_object
 
     def suppress():
-        blueslate_tree.is_solid_step = on_call(2, is_solid_step)   # the pad is suppressed by then
+        actions.is_solid_step = on_call(2, is_solid_step)   # the pad is suppressed by then
         try:
-            panel.suppress([pad, pocket], True)
+            actions.suppress([pad, pocket], True)
         finally:
-            blueslate_tree.is_solid_step = is_solid_step
+            actions.is_solid_step = is_solid_step
 
     def roll():
-        blueslate_tree.is_solid_step = on_call(len(body.Group), is_solid_step)   # the fillet, which is shown
+        actions.is_solid_step = on_call(len(body.Group), is_solid_step)   # the fillet, which is shown
         try:
-            blueslate_tree.roll_to(body, pad)
+            actions.roll_to(body, pad)
         finally:
-            blueslate_tree.is_solid_step = is_solid_step
+            actions.is_solid_step = is_solid_step
 
     def sweep():
-        panel.toggle_visibility = on_call(2, panel.toggle_visibility)   # the first one is shown by then
+        real = actions.toggle_visibility
+        actions.toggle_visibility = on_call(2, real)   # the first one is shown by then
         try:
-            panel.show_swept([o.Name for o in doc.Objects if o.Name in ("Sketch", "Sketch001")], True)
+            panel.act.show_swept([o.Name for o in doc.Objects if o.Name in ("Sketch", "Sketch001")], True)
         finally:
-            del panel.toggle_visibility
+            actions.toggle_visibility = real
 
     for action in (rename, suppress, roll, sweep):
         name = action.__name__
@@ -107,7 +108,7 @@ def main():
     fillet.Label = "Round"
     fails(sweep)
     check(doc.HasPendingTransaction, "The step of the tool was closed after an error")
-    panel.show_swept(["Sketch"], False)
+    panel.act.show_swept(["Sketch"], False)
     check(doc.HasPendingTransaction, "The step of the tool was closed")
     doc.commitTransaction()
     check(doc.UndoNames[0] == "Tool", f"The undo steps are {doc.UndoNames}")
@@ -115,9 +116,9 @@ def main():
     check(fillet.Label == "Fillet", "Undo does not take the step of the tool back")
 
     # without an error, each action is one undo step
-    for run, step in ((lambda: panel.suppress([pocket], True), "Suppress"),
-                      (lambda: blueslate_tree.roll_to(body, pad), "Roll back"),
-                      (lambda: panel.show_swept(["Sketch"], True), "Show features")):
+    for run, step in ((lambda: actions.suppress([pocket], True), "Suppress"),
+                      (lambda: actions.roll_to(body, pad), "Roll back"),
+                      (lambda: panel.act.show_swept(["Sketch"], True), "Show features")):
         before, count = state(doc), doc.UndoCount
         run()
         check(not doc.HasPendingTransaction, f"{step} is still open")

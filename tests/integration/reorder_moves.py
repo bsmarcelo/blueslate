@@ -75,13 +75,13 @@ def check_block():
     unchanged("the tip moved up")
 
     # rolled back: what is behind the bar stays there
-    import blueslate_tree
-    blueslate_tree.roll_to(body, doc.PocketB)
+    import blueslate_tree_actions
+    blueslate_tree_actions.roll_to(body, doc.PocketB)
     refuses(doc, "Rim", "Pad", "rollback bar")
     refuses(doc, "PocketA", "Rim", "rollback bar")
     moves(doc, "PocketB", "Pad", ["Pad", "PocketB", "Corner", "PocketA", "Rim"])
     check(body.Tip == doc.PocketA and doc.Rim.isValid(), f"Rolled back, the tip is {body.Tip.Name}")
-    blueslate_tree.roll_to(body, doc.Rim)
+    blueslate_tree_actions.roll_to(body, doc.Rim)
     unchanged("moved while rolled back")
     App.closeDocument(doc.Name)
     wait(300)

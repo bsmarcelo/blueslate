@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""What the feature tree does to the document: showing, editing, renaming, rolling back, moving, and its menu."""
+import contextlib
+
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore, QtWidgets
+
+import blueslate_reorder
+from blueslate_tree_outline import claimed, is_a, is_shown, is_solid_step, origin_of
+from blueslate_tree_rows import KIND, NAME
+
+Qt = QtCore.Qt
+
+
+@contextlib.contextmanager
+def undo_step(doc, name):
+    """Everything inside is one step for undo. An error takes back what was done so far."""
+    doc.openTransaction(name)
+    try:
+        yield
+    except Exception:
+        doc.abortTransaction()
+        raise
+    doc.commitTransaction()
+
+
+def roll_to(body, tip):
+    """Make `tip` the last active feature. None rolls back to before the first one."""
+    if body.Tip == tip:
+        return
+    with undo_step(body.Document, "Roll back"):
+        for o in body.Group:
+            if is_solid_step(o) and o is not tip and o.ViewObject.Visibility:
+                o.ViewObject.Visibility = False
+        body.Tip = tip
+        if tip:
+            tip.ViewObject.Visibility = True
+        body.Document.recompute()
+
+
+def toggle_visibility(obj):
+    show = not is_shown(obj)
+    origin = origin_of(obj) if is_a(obj, "App::DatumElement") else None
+    if show and origin and not origin.Visibility:
+        for o in origin.OriginFeatures:    # show this one, not the whole origin
+            o.Visibility = False
+        origin.Visibility = True
+    obj.Visibility = show
+
+
+def set_shown(objects, show):
+    for obj in objects:
+        if is_shown(obj) != show:
+            toggle_visibility(obj)
+
+
+def suppress(objects, on):
+    doc = objects[0].Document
+    with undo_step(doc, "Suppress"):
+        for obj in objects:
+            if is_solid_step(obj) and hasattr(obj, "Suppressed"):
+                obj.Suppressed = on
+        doc.recompute()
+
+
+def command(name, *objects):
+    if objects:
+        Gui.Selection.clearSelection()
+        for obj in objects:
+            Gui.Selection.addSelection(obj)
+    Gui.runCommand(name)
+
+
+class Actions(QtCore.QObject):
+    """The user's clicks, keys and menu entries in the tree of a panel."""
+
+    def __init__(self, panel):
+        super().__init__(panel)
+        self.panel = panel
+
+    def clicked(self, item, column):
+        obj = self.panel.object(item)
+        if column == 1 and obj and not item.icon(1).isNull():
+            toggle_visibility(obj)
+
+    def toggle_selected(self):
+        """Hide the selected rows that are shown, and show the others."""
+        rows = [r for r in self.panel.tree.selectedItems() if not r.icon(1).isNull()]
+        found = {r.data(0, NAME): self.panel.object(r) for r in rows}
+        # look at all of them first: showing one feature of a body hides another
+        before = [(obj, is_shown(obj)) for obj in found.values() if obj]
+        for obj, shown in before:
+            set_shown([obj], not shown)
+
+    def show_swept(self, names, show):
+        """Show or hide all of them as one undo step."""
+        doc = self.panel.doc()
+        found = [o for o in (doc.getObject(n) for n in names) if o] if doc else []
+        self.panel.schedule()                  # also after an error: the sweep has drawn the eyes already
+        if found:
+            own = not doc.HasPendingTransaction    # an open tool or sketch has its own step
+            with undo_step(doc, "Show features" if show else "Hide features") if own else contextlib.nullcontext():
+                set_shown(found, show)
+
+    def edit(self, item, column=0):
+        obj, kind = self.panel.object(item), item.data(0, KIND)
+        if column == 1 or not obj or kind == "bar":
+            return
+        if kind == "material":
+            return command("Std_SetMaterial", obj)
+        if kind != "plane":
+            try:
+                obj.ViewObject.doubleClicked()
+            except Exception as e:             # any part of FreeCAD or an add-on can run here
+                App.Console.PrintError(f"Blueslate: {obj.Label} could not be opened: {type(e).__name__}: {e}\n")
+
+    def renamed(self, item, column):
+        if self.panel.busy or column:
+            return
+        obj = self.panel.own_object(item)      # another document may have become active, which closes the field
+        if not obj:
+            return
+        text = item.text(0).strip()            # from the editor, which shows the label without marks
+        self.panel.touch(obj, "Label")         # also after an error: the row shows the new name already
+        if text and text != obj.Label:
+            with undo_step(obj.Document, "Rename"):
+                obj.Label = text
+
+    def chosen(self, item):
+        """The objects a menu entry is for: the whole selection, if the row that was clicked is part of it."""
+        rows = self.panel.tree.selectedItems() if item.isSelected() else [item]
+        found = {r.data(0, NAME): self.panel.object(r) for r in rows if r.data(0, KIND) not in ("bar", "material")}
+        return [o for o in found.values() if o]
+
+    def roll(self, body, name):
+        if self.panel.doc():
+            roll_to(self.panel.find(body), self.panel.find(name) if name else None)
+
+    def move(self, name, after):
+        feature = self.panel.find(name)
+        if not feature or self.panel.moving:
+            return
+        self.panel.moving = True
+        QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            reason = blueslate_reorder.move(feature, self.panel.find(after) if after else None)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+            self.panel.moving = False
+        self.panel.schedule()
+        if reason:
+            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, "Feature not moved",
+                                        f"{feature.Label} stays where it was.\n\n{reason}",
+                                        QtWidgets.QMessageBox.Ok, Gui.getMainWindow())
+            box.setObjectName("ReorderMessage")
+            box.setTextFormat(Qt.PlainText)    # names can look like HTML
+            box.setAttribute(Qt.WA_DeleteOnClose)
+            box.open()
+
+    def menu(self, pos):
+        item = self.panel.tree.itemAt(pos)
+        obj = self.panel.object(item)
+        if not obj or item.data(0, KIND) == "bar":
+            return
+        kind = item.data(0, KIND)
+        chosen = self.chosen(item)
+        m = QtWidgets.QMenu(self.panel)
+
+        def add(text, run):
+            return m.addAction(text, lambda: run() if obj.Document is self.panel.doc() else None)
+        if kind == "material":
+            add("Edit Material", lambda: command("Std_SetMaterial", obj))
+        else:
+            sketch = next((c for c in claimed(obj) if is_a(c, "Sketcher::SketchObject")), None)
+            if kind == "plane":
+                add("New Sketch", lambda: command("PartDesign_NewSketch", obj))
+            elif kind == "body":
+                add("Activate Body", lambda: self.edit(item))
+            else:
+                is_sketch = is_a(obj, "Sketcher::SketchObject")
+                add("Edit Sketch" if is_sketch else "Edit Feature", lambda: self.edit(item))
+            if sketch and kind == "step":
+                add("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
+            m.addSeparator()
+            add("Hide" if is_shown(obj) else "Show", lambda: set_shown(chosen, not is_shown(obj)))
+            if hasattr(obj, "Suppressed") and kind == "step":
+                add("Unsuppress" if obj.Suppressed else "Suppress",
+                    lambda: suppress(chosen, not obj.Suppressed))
+            if kind == "step":
+                body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
+                if body:
+                    busy = bool(Gui.Control.activeDialog())
+                    steps = [o for o in body.Group if is_solid_step(o)]
+                    m.addSeparator()
+                    a = add("Roll to Here", lambda: roll_to(body, obj))
+                    a.setEnabled(body.Tip != obj and not busy)
+                    a = add("Roll to End", lambda: roll_to(body, steps[-1]))
+                    a.setEnabled(body.Tip != steps[-1] and not busy)
+            m.addSeparator()
+            add("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
+            add("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
+            if kind != "plane":
+                add("Appearance", lambda: command("Std_SetAppearance", *chosen))
+                m.addSeparator()
+                if item.flags() & Qt.ItemIsEditable:
+                    add("Rename", lambda: self.panel.tree.editItem(item, 0))
+                add("Delete", lambda: Gui.runCommand("Std_Delete"))
+        m.popup(self.panel.tree.viewport().mapToGlobal(pos))
+        m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
+        self.open_menu = m
