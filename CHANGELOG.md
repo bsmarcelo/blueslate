@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.16] - 2027-01-01
+
 ### Fixed
 
 - The dimensions of a sketch can be read on a part in Blueslate Dark. They are magenta instead of pale purple, blue-violet

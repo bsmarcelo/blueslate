@@ -7,7 +7,7 @@ smooth zoom, and panels that don't cover the model.
 
 ![Blueslate Light](docs/images/light.png)
 
-> Early release (0.0.15), tested on Linux only. Try it on copies of important files first.
+> Early release (0.0.16), tested on Linux only. Try it on copies of important files first.
 
 ## Install
 
