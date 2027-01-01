@@ -32,7 +32,7 @@ TIMEOUT = 240                                  # seconds for one FreeCAD process
 MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
            "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
-           "blueslate_collapse.py",
+           "blueslate_collapse.py", "blueslate_prefs.py",
            "Blueslate Dark", "Blueslate Light", "resources")
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")

@@ -12,7 +12,8 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore
 
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
+import blueslate_prefs as prefs
+
 CLOSE = 1e-4                                   # mm
 CUTS = ("PartDesign::Pocket", "PartDesign::Groove", "PartDesign::Hole")
 
@@ -22,7 +23,7 @@ class Refused(Exception):
 
 
 def wanted():
-    return PARAM.GetBool("ReorderFeatures", True)
+    return prefs.read("ReorderFeatures")
 
 
 # the body --------------------------------------------------------------------
@@ -346,7 +347,7 @@ class ToggleReorder:
         return True
 
     def Activated(self, state=0):
-        PARAM.SetBool("ReorderFeatures", bool(state))
+        prefs.write("ReorderFeatures", bool(state))
 
 
 def register():

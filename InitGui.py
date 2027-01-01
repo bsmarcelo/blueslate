@@ -11,6 +11,7 @@ def _blueslate_setup():
     import FreeCAD as App
     import FreeCADGui as Gui
     from PySide import QtCore
+    import blueslate_prefs as prefs
     import blueslate_ribbon
     import blueslate_tree
     import blueslate_reorder
@@ -23,21 +24,18 @@ def _blueslate_setup():
     import blueslate_settings
     import blueslate_menu
 
-    prefs = "User parameter:BaseApp/Preferences/"
-    window = App.ParamGet(prefs + "MainWindow")
-    icons = App.ParamGet(prefs + "Bitmaps/ExternalTheme")
-    saved = App.ParamGet(prefs + "Mod/Blueslate")
+    window, saved = prefs.WINDOW, prefs.PARAM
+    icons = prefs.group("Bitmaps/ExternalTheme")
     # The folder can have any name. FreeCAD runs this file with exec, so ask an imported module where it
     # is. abspath keeps a symbolic link in Mod as it is.
     root = os.path.dirname(os.path.abspath(blueslate_ribbon.__file__))
 
     def sync():
         """Return True when the icon setting had to change."""
-        theme = window.GetString("Theme", "")
-        folder = os.path.join(root, theme, "icons").replace("\\", "/")
+        folder = os.path.join(root, prefs.theme(), "icons").replace("\\", "/")
         path = icons.GetString("Path", "")
         ours = saved.GetBool("Active", False)
-        if theme.startswith("Blueslate ") and os.path.isdir(folder):
+        if prefs.themed() and os.path.isdir(folder):
             if path == folder and icons.GetBool("Enabled", False):
                 return False
             if not ours:
@@ -61,8 +59,7 @@ def _blueslate_setup():
         """A preference pack saved under one of FreeCAD's themes brings FreeCAD's stylesheet and leaves the theme on.
         Blueslate's is the same with the rules for the ribbon and the tree added, so put it back. A stylesheet of the
         user's own stays."""
-        if window.GetString("Theme", "").startswith("Blueslate ") \
-                and window.GetString("StyleSheet", "") in ("", "FreeCAD.qss"):
+        if prefs.themed() and window.GetString("StyleSheet", "") in ("", "FreeCAD.qss"):
             window.SetString("StyleSheet", "Blueslate.qss")
 
     def notify():

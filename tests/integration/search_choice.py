@@ -12,7 +12,8 @@ from checks import choose_compact, compact_choices, is_compact, search  # noqa: 
 
 def check_choice(name):
     saved = param("Mod/Blueslate").GetString("CompactMode", "")
-    check(saved == name, f"Saved: {saved}, not {name}")
+    stored = "" if name == "Automatic" else name     # a default is stored as no value
+    check(saved == stored, f"Saved: {saved!r}, not {stored!r}")
     ticked = [n for n, a in compact_choices().items() if a.isChecked()]
     check(ticked == [name], f"Ticked: {ticked}, not {name}")
 

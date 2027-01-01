@@ -11,24 +11,24 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_panels
+import blueslate_prefs as prefs
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
-VIEW = App.ParamGet("User parameter:BaseApp/Preferences/View")
+VIEW = prefs.group("View")
 VIEWER = "Gui::View3DInventorViewer"
 NOTCH = 120                                    # one wheel click, in Qt's units
 
 
 def smooth():
-    return PARAM.GetBool("ZoomSmooth", True)
+    return prefs.read("ZoomSmooth")
 
 
 def duration():
-    return min(max(PARAM.GetInt("ZoomDuration", 130), 40), 400)
+    return prefs.read("ZoomDuration")
 
 
 def drift():
-    return min(max(PARAM.GetInt("ZoomDrift", 30), 0), 100) / 100
+    return prefs.read("ZoomDrift") / 100
 
 
 class CloseWatcher:
@@ -164,8 +164,7 @@ _zoomer = None
 def update():
     """Run while a Blueslate theme is active."""
     global _zoomer
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ")
+    on = prefs.themed()
     if on and not _zoomer:
         _zoomer = Zoomer(Gui.getMainWindow())
     elif not on and _zoomer:

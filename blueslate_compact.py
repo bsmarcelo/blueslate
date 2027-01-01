@@ -13,11 +13,11 @@ from PySide import QtCore, QtWidgets
 
 import blueslate_collapse
 import blueslate_panels
+import blueslate_prefs as prefs
 import blueslate_ribbon
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
-MODES = ("Automatic", "Always", "Never")
+MODES = prefs.CHOICES["CompactMode"]
 BELOW, ABOVE = 1100, 1160                      # window widths; the gap keeps it from flickering
 LOW, FLAT, STEP = 600, 460, 40                 # window heights for one row and for only the tabs, and the gap
 ROOM, BACK = 600, 660                          # for the model: panels collapse below, and come back from
@@ -27,12 +27,11 @@ SIDES = ("OverlayLeft", "OverlayRight")
 
 
 def mode():
-    found = PARAM.GetString("CompactMode", MODES[0])
-    return found if found in MODES else MODES[0]
+    return prefs.read("CompactMode")
 
 
 def collapse():
-    return PARAM.GetBool("CollapsePanels", True)
+    return prefs.read("CollapsePanels")
 
 
 def choose(total, widths, collapsed):
@@ -77,7 +76,7 @@ class Side:
         return self.saved.GetInt("Width", 0)
 
     def own_width(self):
-        return PARAM.GetInt(self.key, 0)
+        return prefs.PARAM.GetInt(self.key, 0)
 
     def set_width(self, width):
         """Move the panel's edge with FreeCAD's own handle, as a drag does.
@@ -102,7 +101,7 @@ class Side:
         if self.last is not None and self.width() != self.last:
             return                             # the user's choice, until compact mode ends
         if not self.own_width():
-            PARAM.SetInt(self.key, self.width())
+            prefs.PARAM.SetInt(self.key, self.width())
         self.set_width(min(self.own_width(), limit))
         self.last = self.width()
 
@@ -111,7 +110,7 @@ class Side:
         if self.own_width() and self.panel():
             self.set_width(self.own_width())
             if self.width() == self.own_width():
-                PARAM.RemInt(self.key)
+                prefs.PARAM.RemInt(self.key)
 
 
 class Compact(QtCore.QObject):
@@ -253,7 +252,7 @@ class Choice:
         return _compact is not None
 
     def Activated(self, *_):
-        PARAM.SetString("CompactMode", self.name)
+        prefs.write("CompactMode", self.name)
         changed()
 
 
@@ -270,8 +269,7 @@ _compact = None
 def update():
     """Run while a Blueslate theme is active."""
     global _compact
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ")
+    on = prefs.themed()
     if on and not _compact:
         _compact = Compact(Gui.getMainWindow())
     elif not on:

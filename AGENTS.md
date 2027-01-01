@@ -20,7 +20,8 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_collapse.py` | Collapsing the panels at one side into a button. Compact mode decides when, in `choose` |
 | `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
 | `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
-| `blueslate_settings.py` | The settings page: every setting, its default, and what must run when it changes |
+| `blueslate_settings.py` | The settings page, and what must run when a setting changes |
+| `blueslate_prefs.py` | The settings as they are stored: defaults, limits, reading and writing, and whether a Blueslate theme is active. Imports no other module |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |
@@ -43,7 +44,7 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 3. **Every `@Parameter` used in the stylesheet must exist in both YAML files.** Our own start with `Blueslate`.
 4. **Everything must be reversible.** Switching to a stock theme restores FreeCAD's toolbars, tree, panels, document tabs
    and icons. Any new feature needs an off switch on the settings page and must clean up after itself.
-5. **Run only under a Blueslate theme.** Each module's `update()` checks the `Theme` preference; keep that pattern.
+5. **Run only under a Blueslate theme.** Each module's `update()` checks `themed()`; keep that pattern.
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
 
@@ -157,7 +158,8 @@ visual. Say plainly what was not tested; so far that is Windows, macOS and physi
 - Each module starts with `# SPDX-License-Identifier: LGPL-2.1-or-later` and a docstring saying what it does
 - Comments explain why, not what
 - Interface text in English, short, in sentence case. Menu entries use title case, like FreeCAD's.
-- Preferences live in `BaseApp/Preferences/Mod/Blueslate`. Read them with a default, so that a missing key is fine.
+- Preferences live in `BaseApp/Preferences/Mod/Blueslate`. A setting has its default in `blueslate_prefs.py` and nowhere
+  else. Use `read` and `write` there, which store a default as no value.
 
 ## Licences and names
 

@@ -8,23 +8,12 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
+import blueslate_prefs as prefs
 import blueslate_ribbon
 from blueslate_ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
-DEFAULT_KEY = "Shift+S"
 SNAP_LOCK = ("DraftWorkbench", "BIMWorkbench")  # the default key is Draft's Snap Lock there
-SETS = {
-    "Part": "PartDesign_NewSketch,PartDesign_Pad,PartDesign_Pocket,PartDesign_Hole,PartDesign_Fillet,"
-            "PartDesign_Chamfer,PartDesign_LinearPattern,PartDesign_Mirrored,Std_Measure,Std_AlignToSelection",
-    "Sketch": "Sketcher_CreatePolyline,Sketcher_CreateCircle,Sketcher_CreateRectangle,Sketcher_CreateArc,"
-              "Sketcher_Dimension,Sketcher_Trimming,Sketcher_Projection,Sketcher_ToggleConstruction,"
-              "Sketcher_ConstrainTangent,Sketcher_LeaveSketch",
-    "Assembly": "Assembly_Insert,Assembly_CreateJointFixed,Assembly_CreateJointRevolute,"
-                "Assembly_CreateJointSlider,Assembly_CreateJointDistance,Assembly_ToggleGrounded,"
-                "Assembly_SolveAssembly,Std_Measure",
-}
 COLUMNS = 5
 DIGITS = "1234567890"
 GAP = 14                                       # between the pointer and the box
@@ -58,8 +47,7 @@ def action_for(name, parent):
 
 
 def actions_for(kind, parent):
-    names = [n.strip() for n in PARAM.GetString("Shortcuts" + kind, SETS[kind]).split(",")]
-    return [a for _, a in actions_of(names, parent)][:len(DIGITS)]
+    return [a for _, a in actions_of(prefs.names("Shortcuts" + kind), parent)][:len(DIGITS)]
 
 
 def actions_of(names, parent):
@@ -239,14 +227,14 @@ class Shortcuts(QtCore.QObject):
 
     def check(self, *_):
         """The key works, unless the user is typing or it belongs to Draft."""
-        key = QtGui.QKeySequence(PARAM.GetString("ShortcutKey", DEFAULT_KEY))
+        key = QtGui.QKeySequence(prefs.read("ShortcutKey"))
         if self.shortcut.key() != key:
             self.shortcut.setKey(key)
         try:
             workbench = Gui.activeWorkbench().name()
         except AttributeError:                 # it is being changed, and recheck follows
             return
-        taken = key == QtGui.QKeySequence(DEFAULT_KEY) and workbench in SNAP_LOCK
+        taken = key == QtGui.QKeySequence(prefs.DEFAULTS["ShortcutKey"]) and workbench in SNAP_LOCK
         self.shortcut.setEnabled(not taken and not self.typing())
 
     @staticmethod
@@ -291,13 +279,13 @@ class Shortcuts(QtCore.QObject):
 class ToggleShortcutBox:
     def GetResources(self):
         return {"MenuText": "Shortcut Box", "ToolTip": "Opens common commands at the pointer with a key, Shift+S by "
-                "default", "Checkable": PARAM.GetBool("ShortcutBox", True)}
+                "default", "Checkable": prefs.read("ShortcutBox")}
 
     def IsActive(self):
         return True
 
     def Activated(self, state=0):
-        PARAM.SetBool("ShortcutBox", bool(state))
+        prefs.write("ShortcutBox", bool(state))
         update()
 
 
@@ -307,8 +295,7 @@ _shortcuts = None
 def update():
     """Listen for the key when it is wanted and a Blueslate theme is active."""
     global _shortcuts
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ") and PARAM.GetBool("ShortcutBox", True)
+    on = prefs.themed() and prefs.read("ShortcutBox")
     if on and not _shortcuts:
         _shortcuts = Shortcuts(Gui.getMainWindow())
     elif not on and _shortcuts:

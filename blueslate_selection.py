@@ -10,12 +10,12 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
+import blueslate_prefs as prefs
 from blueslate_panels import VIEWER, CloseWatcher, busy, free_rect
 from blueslate_ribbon import CommandButton
 from blueslate_shortcuts import actions_of
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 DELAY = 250                                    # ms after the click
 GAP = 18                                       # between the click and the toolbar
 NEAR, FAR = 60, 160                            # the pointer's distance at which it starts to fade, and closes
@@ -307,13 +307,13 @@ class Toolbar(QtCore.QObject):
 class ToggleSelectionToolbar:
     def GetResources(self):
         return {"MenuText": "Selection Toolbar", "ToolTip": "Shows common commands beside a clicked face, edge, plane "
-                "or sketch", "Checkable": PARAM.GetBool("SelectionToolbar", True)}
+                "or sketch", "Checkable": prefs.read("SelectionToolbar")}
 
     def IsActive(self):
         return True
 
     def Activated(self, state=0):
-        PARAM.SetBool("SelectionToolbar", bool(state))
+        prefs.write("SelectionToolbar", bool(state))
         update()
 
 
@@ -323,8 +323,7 @@ _toolbar = None
 def update():
     """Run when it is wanted and a Blueslate theme is active."""
     global _toolbar
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ") and PARAM.GetBool("SelectionToolbar", True)
+    on = prefs.themed() and prefs.read("SelectionToolbar")
     if on and not _toolbar:
         _toolbar = Toolbar(Gui.getMainWindow())
     elif not on and _toolbar:

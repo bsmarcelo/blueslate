@@ -14,21 +14,21 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
+import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_tree
 
 Qt = QtCore.Qt
-PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 VIEWER = "Gui::View3DInventorViewer"
 NUMBER = r"[-+]?[\d.]+(?:e[-+]?\d+)?"
 
 
 def one_panel():
-    return PARAM.GetBool("OnePanel", True)
+    return prefs.read("OnePanel")
 
 
 def fit_free():
-    return PARAM.GetBool("FitFree", True)
+    return prefs.read("FitFree")
 
 
 def busy():
@@ -58,7 +58,7 @@ def splitter_of(overlay):
 
 def in_use(dock):
     """Whether a panel is part of the user's layout, although it can be collapsed now."""
-    collapsed = ",".join(PARAM.GetString("Collapsed" + side, "") for side in ("OverlayLeft", "OverlayRight"))
+    collapsed = ",".join(prefs.PARAM.GetString("Collapsed" + side, "") for side in ("OverlayLeft", "OverlayRight"))
     return dock.toggleViewAction().isChecked() or overlay_of(dock) is not None \
         or dock.objectName() in collapsed.split(",")
 
@@ -318,7 +318,7 @@ class Panels(QtCore.QObject):
             return
         if stacked or self.mw.tabifiedDockWidgets(tree):
             return                             # FreeCAD already raises the right tab
-        hidden = set(filter(None, PARAM.GetString("HiddenPanels", "").split(",")))
+        hidden = set(filter(None, prefs.PARAM.GetString("HiddenPanels", "").split(",")))
         current = self.mdi.activeSubWindow()   # the tab that must stay, usually the document
         for d in hide:
             if d.isVisible() or d.toggleViewAction().isChecked():
@@ -330,14 +330,14 @@ class Panels(QtCore.QObject):
             if d.objectName() in hidden:
                 hidden.discard(d.objectName())
                 d.show()
-        PARAM.SetString("HiddenPanels", ",".join(sorted(hidden)))
+        prefs.PARAM.SetString("HiddenPanels", ",".join(sorted(hidden)))
 
     def restore_hidden(self):
-        for name in filter(None, PARAM.GetString("HiddenPanels", "").split(",")):
+        for name in filter(None, prefs.PARAM.GetString("HiddenPanels", "").split(",")):
             d = find_dock(self.mw, name)
             if d:
                 d.show()
-        PARAM.SetString("HiddenPanels", "")
+        prefs.PARAM.SetString("HiddenPanels", "")
 
     # free area --------------------------------------------------------------
     def attach(self, *_):
@@ -453,8 +453,7 @@ listeners = []                                 # run after each look at the pane
 def update():
     """Run while a Blueslate theme is active."""
     global _panels
-    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
-    on = theme.startswith("Blueslate ")
+    on = prefs.themed()
     if on and not _panels:
         _panels = Panels(Gui.getMainWindow())
         _panels.reset()
@@ -469,13 +468,13 @@ class Toggle:
         self.text, self.tip, self.key, self.effect = text, tip, key, effect
 
     def GetResources(self):
-        return {"MenuText": self.text, "ToolTip": self.tip, "Checkable": PARAM.GetBool(self.key, True)}
+        return {"MenuText": self.text, "ToolTip": self.tip, "Checkable": prefs.read(self.key)}
 
     def IsActive(self):
         return _panels is not None
 
     def Activated(self, state=0):
-        PARAM.SetBool(self.key, bool(state))
+        prefs.write(self.key, bool(state))
         if self.effect:
             self.effect()
 
