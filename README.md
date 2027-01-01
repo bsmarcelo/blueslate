@@ -82,6 +82,8 @@ or forward.
 - Drag over several eyes to show or hide them together. `Escape` cancels.
 - The search icon filters the features by name. The arrow leaves only the header. In a narrow panel, both are in the
   "…" menu.
+- Expand All in the "…" menu, or `*` for the selected row, and the filter make up to 2,000 new rows at once. In a larger
+  document the upper levels come first, and the arrows open the rest.
 - For FreeCAD's own tree, use the "…" menu or View > Blueslate > Feature Tree.
 
 Drag a feature to change its place in the body. A dashed line shows where it will land, and `Escape` cancels.

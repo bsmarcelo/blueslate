@@ -129,6 +129,8 @@ calls `run(main)` from `harness.py`. Never weaken a test to make it pass.
 - Move the real pointer to where a test clicks, as `click` in `harness.py` does. FreeCAD drops a press while the pointer
   is over an empty part of a floating panel, even if the event goes to another widget.
 - A rebuild deletes the feature tree's rows, so don't keep one across a wait.
+- The feature tree makes the rows below a folded one only when it is unfolded. `rows` and `row_of` in `harness.py` make
+  all of them first. In the add-on, ask `Outline` about objects that may have no row.
 - Most commands do nothing until a document is open, also when a test triggers them.
 - `pivy` is often missing. Read the camera with `view.getCamera()`.
 
