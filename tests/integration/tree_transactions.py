@@ -65,11 +65,11 @@ def main():
         panel.busy = True
         item.setText(0, "Bore")
         panel.busy = False
-        panel.object = lambda _: FailsAfterLabel(pocket)
+        panel.own_object = lambda _: FailsAfterLabel(pocket)
         try:
             panel.renamed(item, 0)
         finally:
-            del panel.object
+            del panel.own_object
 
     def suppress():
         blueslate_tree.is_solid_step = on_call(2, is_solid_step)   # the pad is suppressed by then
