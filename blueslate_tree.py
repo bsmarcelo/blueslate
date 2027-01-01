@@ -203,6 +203,7 @@ class Tree(QtWidgets.QTreeWidget):
         self.eyes = None                       # icons for shown and hidden
         self.eye = None                        # (feature name, whether to show it, y) after a press on an eye
         self.passed = []                       # names of the rows passed since then
+        self.find = None                       # returns the object with a name, if the tree's document is active
 
     def dragging(self):
         return bool(self.drag or self.feature or self.eye)
@@ -217,7 +218,7 @@ class Tree(QtWidgets.QTreeWidget):
         self.pressed = self.eye = None
         if event.button() == Qt.LeftButton and not event.modifiers() and self.has_eye(item) \
                 and self.columnAt(event.position().toPoint().x()) == 1:
-            obj = App.ActiveDocument and App.ActiveDocument.getObject(item.data(0, NAME))
+            obj = self.find(item.data(0, NAME))
             if obj:
                 self.eye, self.passed = (obj.Name, not is_shown(obj), event.position().toPoint().y()), []
         if event.button() == Qt.LeftButton and not event.modifiers() and item and item.data(0, KIND) == "step" \
@@ -340,14 +341,13 @@ class Tree(QtWidgets.QTreeWidget):
         self.viewport().update()
 
     def why_not(self, after):
-        doc = App.ActiveDocument
-        feature = doc.getObject(self.feature.data(0, NAME)) if doc else None
+        feature = self.find(self.feature.data(0, NAME))
         if not feature:
             return "The feature is gone."
         if any(r.isHidden() for r in below(self.invisibleRootItem())):
             return "Clear the filter first."   # the line would skip the features that it hides
         try:
-            return blueslate_reorder.refusal(feature, doc.getObject(after) if after else None)
+            return blueslate_reorder.refusal(feature, self.find(after) if after else None)
         except Exception as e:                 # not sure that it is safe
             App.Console.PrintWarning(f"Blueslate: can't check a move of {feature.Label}: {e}\n")
             return "Blueslate can't tell whether this is safe."
@@ -517,6 +517,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.select_timer = self.once(30, self.selection_from_freecad)
         self.edit_timer = self.once(30, self.mark_edited)
         t = self.tree
+        t.find = self.find
         t.itemSelectionChanged.connect(self.selection_to_freecad)
         t.itemDoubleClicked.connect(self.edit)
         t.itemClicked.connect(self.clicked)
@@ -689,12 +690,18 @@ class FeatureTree(QtWidgets.QWidget):
         self.rebuild_timer.start()
 
     def doc(self):
-        return App.ActiveDocument
+        """The document that the rows are from, or None once another one is active. Its objects can have the same names,
+        and the old rows stay until the next rebuild."""
+        doc = App.ActiveDocument
+        if (doc.Name if doc else None) != self.doc_name:
+            self.schedule()
+            return None
+        return doc
 
     def rebuild(self):
         if self.tree.dragging() or self.tree.state() == QtWidgets.QAbstractItemView.EditingState:
             return self.schedule()
-        doc = self.doc()
+        doc = App.ActiveDocument
         # FreeCAD handles events during a recompute, so this can come in the middle of a change
         if self.moving or doc and doc.Recomputing:
             return self.schedule()
@@ -839,10 +846,17 @@ class FeatureTree(QtWidgets.QWidget):
     def items(self):
         return below(self.tree.invisibleRootItem())
 
-    def object(self, item):
+    def find(self, name):
         doc = self.doc()
-        name = item.data(0, NAME) if item else ""
         return doc.getObject(name) if doc and name else None
+
+    def object(self, item):
+        return self.find(item.data(0, NAME)) if item else None
+
+    def own_object(self, item):
+        """The object of a row, also while another document is active."""
+        doc = App.listDocuments().get(self.doc_name)
+        return doc.getObject(item.data(0, NAME)) if doc else None
 
     def remember(self, item):
         if not self.busy and not self.filter.text():
@@ -880,6 +894,8 @@ class FeatureTree(QtWidgets.QWidget):
         if self.busy:
             return
         doc = self.doc()
+        if not doc:
+            return
         self.busy = True
         try:
             Gui.Selection.clearSelection()
@@ -896,7 +912,7 @@ class FeatureTree(QtWidgets.QWidget):
             self.busy = False
 
     def selection_from_freecad(self):
-        if self.busy:
+        if self.busy or not self.doc():
             return
         chosen = {s.ObjectName for s in Gui.Selection.getSelectionEx()}
         first, found = None, set()
@@ -964,7 +980,8 @@ class FeatureTree(QtWidgets.QWidget):
         """Look up what is open for editing. FreeCAD's signal comes before the document knows."""
         try:
             opened = Gui.ActiveDocument.getInEdit() if Gui.ActiveDocument else None
-            self.tree.editing = opened.Object.Name if opened else None
+            shown = opened and opened.Object.Document.Name == self.doc_name
+            self.tree.editing = opened.Object.Name if shown else None
         except (AttributeError, ReferenceError, RuntimeError):
             self.tree.editing = None
         self.tree.viewport().update()
@@ -982,8 +999,10 @@ class FeatureTree(QtWidgets.QWidget):
                 Gui.ActiveDocument.setEdit(obj)
 
     def renamed(self, item, column):
-        obj = self.object(item)
-        if self.busy or column or not obj:
+        if self.busy or column:
+            return
+        obj = self.own_object(item)            # another document may have become active, which closes the field
+        if not obj:
             return
         text = item.text(0).strip()            # from the editor, which shows the label without marks
         self.schedule()                        # also after an error: the row shows the new name already
@@ -1006,18 +1025,17 @@ class FeatureTree(QtWidgets.QWidget):
         return [o for o in found.values() if o]
 
     def roll(self, body, name):
-        doc = self.doc()
-        roll_to(doc.getObject(body), doc.getObject(name) if name else None)
+        if self.doc():
+            roll_to(self.find(body), self.find(name) if name else None)
 
     def move(self, name, after):
-        doc = self.doc()
-        feature = doc.getObject(name) if doc else None
+        feature = self.find(name)
         if not feature or self.moving:
             return
         self.moving = True
         QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            reason = blueslate_reorder.move(feature, doc.getObject(after) if after else None)
+            reason = blueslate_reorder.move(feature, self.find(after) if after else None)
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
             self.moving = False
@@ -1039,43 +1057,46 @@ class FeatureTree(QtWidgets.QWidget):
         kind = item.data(0, KIND)
         chosen = self.chosen(item)
         m = QtWidgets.QMenu(self)
+
+        def add(text, run):
+            return m.addAction(text, lambda: run() if obj.Document is self.doc() else None)
         if kind == "material":
-            m.addAction("Edit Material", lambda: self.command("Std_SetMaterial", obj))
+            add("Edit Material", lambda: self.command("Std_SetMaterial", obj))
         else:
             sketch = next((c for c in claimed(obj) if is_a(c, "Sketcher::SketchObject")), None)
             if kind == "plane":
-                m.addAction("New Sketch", lambda: self.command("PartDesign_NewSketch", obj))
+                add("New Sketch", lambda: self.command("PartDesign_NewSketch", obj))
             elif kind == "body":
-                m.addAction("Activate Body", lambda: self.edit(item))
+                add("Activate Body", lambda: self.edit(item))
             else:
                 is_sketch = is_a(obj, "Sketcher::SketchObject")
-                m.addAction("Edit Sketch" if is_sketch else "Edit Feature", lambda: self.edit(item))
+                add("Edit Sketch" if is_sketch else "Edit Feature", lambda: self.edit(item))
             if sketch and kind == "step":
-                m.addAction("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
+                add("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
             m.addSeparator()
-            m.addAction("Hide" if is_shown(obj) else "Show", lambda: self.set_shown(chosen, not is_shown(obj)))
+            add("Hide" if is_shown(obj) else "Show", lambda: self.set_shown(chosen, not is_shown(obj)))
             if hasattr(obj, "Suppressed") and kind == "step":
-                m.addAction("Unsuppress" if obj.Suppressed else "Suppress",
-                            lambda: self.suppress(chosen, not obj.Suppressed))
+                add("Unsuppress" if obj.Suppressed else "Suppress",
+                    lambda: self.suppress(chosen, not obj.Suppressed))
             if kind == "step":
                 body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
                 if body:
                     busy = bool(Gui.Control.activeDialog())
                     steps = [o for o in body.Group if is_solid_step(o)]
                     m.addSeparator()
-                    a = m.addAction("Roll to Here", lambda: roll_to(body, obj))
+                    a = add("Roll to Here", lambda: roll_to(body, obj))
                     a.setEnabled(body.Tip != obj and not busy)
-                    a = m.addAction("Roll to End", lambda: roll_to(body, steps[-1]))
+                    a = add("Roll to End", lambda: roll_to(body, steps[-1]))
                     a.setEnabled(body.Tip != steps[-1] and not busy)
             m.addSeparator()
-            m.addAction("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
-            m.addAction("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
+            add("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
+            add("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
             if kind != "plane":
-                m.addAction("Appearance", lambda: self.command("Std_SetAppearance", *chosen))
+                add("Appearance", lambda: self.command("Std_SetAppearance", *chosen))
                 m.addSeparator()
                 if item.flags() & Qt.ItemIsEditable:
-                    m.addAction("Rename", lambda: self.tree.editItem(item, 0))
-                m.addAction("Delete", lambda: Gui.runCommand("Std_Delete"))
+                    add("Rename", lambda: self.tree.editItem(item, 0))
+                add("Delete", lambda: Gui.runCommand("Std_Delete"))
         m.popup(self.tree.viewport().mapToGlobal(pos))
         m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
         self.open_menu = m
