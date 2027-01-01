@@ -10,6 +10,7 @@ from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
 import blueslate_ribbon
+from blueslate_commands import Toggle
 from blueslate_ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
@@ -276,19 +277,6 @@ class Shortcuts(QtCore.QObject):
         self.shortcut.deleteLater()
 
 
-class ToggleShortcutBox:
-    def GetResources(self):
-        return {"MenuText": "Shortcut Box", "ToolTip": "Opens common commands at the pointer with a key, Shift+S by "
-                "default", "Checkable": prefs.read("ShortcutBox")}
-
-    def IsActive(self):
-        return True
-
-    def Activated(self, state=0):
-        prefs.write("ShortcutBox", bool(state))
-        update()
-
-
 _shortcuts = None
 
 
@@ -312,5 +300,6 @@ def changed():
 
 
 def register():
-    Gui.addCommand("Blueslate_ToggleShortcutBox", ToggleShortcutBox())
+    Gui.addCommand("Blueslate_ToggleShortcutBox", Toggle(
+        "Shortcut Box", "Opens common commands at the pointer with a key, Shift+S by default", "ShortcutBox", update))
     QtCore.QTimer.singleShot(0, update)

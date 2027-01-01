@@ -16,6 +16,8 @@ All notable changes to Blueslate are listed here. The format follows
   alone, without the marks that the tree puts before it (#99).
 - The feature tree never changes another document than the one it shows. If a document became active while you typed a
   name or had the tree's menu open, the change could go to a feature with the same internal name there (#100).
+- Blueslate's switches can't be used under one of FreeCAD's themes, where they changed a setting without any visible
+  effect. This affected the ribbon, the feature tree, reordering, the selection toolbar and the shortcut box (#102).
 
 ## [0.0.18] - 2027-01-01
 

@@ -17,6 +17,7 @@ import blueslate_ribbon
 import blueslate_selection
 import blueslate_shortcuts
 import blueslate_tree
+from blueslate_commands import tick
 
 Qt = QtCore.Qt
 SETS = {"Part": "Part", "Sketch": "Sketch", "Assembly": "Assembly"}
@@ -54,13 +55,6 @@ def write(changes):
             tick(COMMANDS[key], value)
     for effect in dict.fromkeys(EFFECTS[k] for k in prefs.DEFAULTS if k in changes and k in EFFECTS):
         effect()
-
-
-def tick(command, on):
-    for action in Gui.Command.get("Blueslate_" + command).getAction():
-        action.blockSignals(True)              # or FreeCAD runs the command, which stores the value again
-        action.setChecked(on)
-        action.blockSignals(False)
 
 
 def portable(keys):

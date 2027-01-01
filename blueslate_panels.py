@@ -17,6 +17,7 @@ from PySide import QtCore, QtWidgets
 import blueslate_prefs as prefs
 import blueslate_ribbon
 import blueslate_tree
+from blueslate_commands import Toggle
 
 Qt = QtCore.Qt
 VIEWER = "Gui::View3DInventorViewer"
@@ -461,22 +462,6 @@ def update():
         _panels.close()
         _panels.deleteLater()
         _panels = None
-
-
-class Toggle:
-    def __init__(self, text, tip, key, effect=None):
-        self.text, self.tip, self.key, self.effect = text, tip, key, effect
-
-    def GetResources(self):
-        return {"MenuText": self.text, "ToolTip": self.tip, "Checkable": prefs.read(self.key)}
-
-    def IsActive(self):
-        return _panels is not None
-
-    def Activated(self, state=0):
-        prefs.write(self.key, bool(state))
-        if self.effect:
-            self.effect()
 
 
 def changed():

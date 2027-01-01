@@ -15,6 +15,7 @@ import blueslate_collapse
 import blueslate_panels
 import blueslate_prefs as prefs
 import blueslate_ribbon
+from blueslate_commands import Toggle
 
 Qt = QtCore.Qt
 MODES = prefs.CHOICES["CompactMode"]
@@ -293,7 +294,7 @@ def register():
     for m in MODES:
         Gui.addCommand("Blueslate_Compact" + m, Choice(m))
     Gui.addCommand("Blueslate_CompactMode", CompactMode())
-    Gui.addCommand("Blueslate_CollapsePanels", blueslate_panels.Toggle(
+    Gui.addCommand("Blueslate_CollapsePanels", Toggle(
         "Collapse Panels", "In compact mode, collapses side panels into a button when they leave too little room",
         "CollapsePanels", changed))
     QtCore.QTimer.singleShot(100, update)      # after the ribbon and the panels are in place
