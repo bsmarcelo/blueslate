@@ -6,6 +6,12 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Under one of FreeCAD's themes, Blueslate loads only its menu and what it has to clean up. The rest follows when you
+  choose a Blueslate theme, without a restart (#103).
+- If a part of Blueslate can't be loaded, the Report view says so and the parts that don't need it still work (#103).
+
 ### Fixed
 
 - Blueslate no longer starts on FreeCAD versions before 26.3, which it doesn't support. Only its themes were held back
@@ -18,6 +24,8 @@ All notable changes to Blueslate are listed here. The format follows
   name or had the tree's menu open, the change could go to a feature with the same internal name there (#100).
 - Blueslate's switches can't be used under one of FreeCAD's themes, where they changed a setting without any visible
   effect. This affected the ribbon, the feature tree, reordering, the selection toolbar and the shortcut box (#102).
+- If FreeCAD's theme was chosen while FreeCAD was closed, docked panels that One Panel at a Time had hidden are shown
+  again. They used to stay hidden (#103).
 
 ## [0.0.18] - 2027-01-01
 

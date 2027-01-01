@@ -9,7 +9,8 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | Path | What it is |
 |---|---|
 | `package.xml` | Add-on metadata. The version appears three times. |
-| `InitGui.py` | Entry point. Points FreeCAD at the theme's icons and starts the modules. |
+| `InitGui.py` | Entry point. Only runs `blueslate_start.py`. |
+| `blueslate_start.py` | Loads each feature when a Blueslate theme is active or gets chosen, runs its `update()`, points FreeCAD at the theme's icons, and cleans up under a stock theme |
 | `blueslate_ribbon.py` | Ribbon, workbench tabs, command search, position of the document tabs |
 | `blueslate_tree.py` | Feature tree, rollback bar, Properties tab |
 | `blueslate_reorder.py` | Moving a feature in its body: whether it is safe, the move, and undoing it. The tree does the dragging |
@@ -22,7 +23,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
 | `blueslate_settings.py` | The settings page, and what must run when a setting changes |
 | `blueslate_prefs.py` | The settings as they are stored: defaults, limits, reading and writing, and whether a Blueslate theme is active. Imports no other module |
-| `blueslate_commands.py` | The commands that switch one setting. They are disabled under a stock theme |
+| `blueslate_commands.py` | All commands. They exist under any theme, but are disabled under a stock one |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |
@@ -45,7 +46,8 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 3. **Every `@Parameter` used in the stylesheet must exist in both YAML files.** Our own start with `Blueslate`.
 4. **Everything must be reversible.** Switching to a stock theme restores FreeCAD's toolbars, tree, panels, document tabs
    and icons. Any new feature needs an off switch on the settings page and must clean up after itself.
-5. **Run only under a Blueslate theme.** Each module's `update()` checks `themed()`; keep that pattern.
+5. **Run only under a Blueslate theme.** Each module's `update()` checks `themed()`; keep that pattern. A new feature
+   goes into `FEATURES` in `blueslate_start.py`, and into `NOTES` there if it stores something to give back later.
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
 

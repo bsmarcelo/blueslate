@@ -11,7 +11,6 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
-from blueslate_commands import Toggle
 from blueslate_panels import VIEWER, CloseWatcher, busy, free_rect
 from blueslate_ribbon import CommandButton
 from blueslate_shortcuts import actions_of
@@ -317,10 +316,3 @@ def update():
         _toolbar.detach()
         _toolbar.deleteLater()
         _toolbar = None
-
-
-def register():
-    Gui.addCommand("Blueslate_ToggleSelectionToolbar", Toggle(
-        "Selection Toolbar", "Shows common commands beside a clicked face, edge, plane or sketch", "SelectionToolbar",
-        update))
-    QtCore.QTimer.singleShot(0, update)

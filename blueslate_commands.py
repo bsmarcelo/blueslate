@@ -1,8 +1,26 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""The commands that switch one setting on or off, for the View menu, the command search and the user's own keys."""
+"""Blueslate's commands, for the View menu, the command search and the user's own keys.
+
+They exist under any theme, so that the menu and the keys stay the same, but work only under a Blueslate theme. The
+features may not be loaded, so nothing here imports them.
+"""
+import sys
+
+import FreeCAD as App
 import FreeCADGui as Gui
 
 import blueslate_prefs as prefs
+
+
+def run(module, function):
+    """Returns what calls a function of a feature."""
+    def call():
+        found = sys.modules.get(module)
+        if found:
+            getattr(found, function)()
+        else:
+            App.Console.PrintWarning(f"Blueslate: this does nothing now, because {module} is not loaded.\n")
+    return call
 
 
 class Toggle:
@@ -27,3 +45,77 @@ def tick(command, on):
         action.blockSignals(True)              # or FreeCAD runs the command, which stores the value again
         action.setChecked(on)
         action.blockSignals(False)
+
+
+class CompactMode:
+    """A submenu with the three choices."""
+
+    def GetResources(self):
+        return {"MenuText": "Compact Mode", "ToolTip": "Narrows the ribbon and the floating panels"}
+
+    def GetCommands(self):
+        return tuple("Blueslate_Compact" + m for m in prefs.CHOICES["CompactMode"])
+
+
+class Choice:
+    TIPS = {"Automatic": "Compact mode in windows narrower than 1,100 or lower than 600 pixels",
+            "Always": "Compact mode in any window",
+            "Never": "No compact mode"}
+
+    def __init__(self, name):
+        self.name = name
+
+    def GetResources(self):
+        return {"MenuText": self.name, "ToolTip": self.TIPS[self.name],
+                "Checkable": prefs.read("CompactMode") == self.name}
+
+    def IsActive(self):
+        return prefs.themed()
+
+    def Activated(self, *_):
+        prefs.write("CompactMode", self.name)
+        run("blueslate_compact", "changed")()
+
+
+class Settings:
+    def GetResources(self):
+        return {"MenuText": "Settings…", "ToolTip": "All settings of the Blueslate interface"}
+
+    def IsActive(self):
+        return prefs.themed()
+
+    def Activated(self, *_):
+        run("blueslate_settings", "show")()
+
+
+COMMANDS = {
+    "ToggleRibbon": Toggle(
+        "Ribbon", "Shows the Blueslate ribbon instead of the toolbars", "Ribbon", run("blueslate_ribbon", "update")),
+    "ToggleFeatureTree": Toggle(
+        "Feature Tree", "Shows the Blueslate feature tree instead of FreeCAD's own", "FeatureTree",
+        run("blueslate_tree", "changed")),
+    "ToggleReorder": Toggle(
+        "Reorder by Dragging", "Lets you drag features to another place in the feature tree", "ReorderFeatures"),
+    "OnePanel": Toggle(
+        "One Panel at a Time", "Shows a tool's Tasks panel in place of the tree, and properties as a tab", "OnePanel",
+        run("blueslate_panels", "changed")),
+    "FitFree": Toggle(
+        "Fit Beside Panels", "Fits and keeps the model in the part of the view that panels leave free", "FitFree"),
+    "ToggleShortcutBox": Toggle(
+        "Shortcut Box", "Opens common commands at the pointer with a key, Shift+S by default", "ShortcutBox",
+        run("blueslate_shortcuts", "update")),
+    **{"Compact" + name: Choice(name) for name in prefs.CHOICES["CompactMode"]},
+    "CompactMode": CompactMode(),              # after its members
+    "CollapsePanels": Toggle(
+        "Collapse Panels", "In compact mode, collapses side panels into a button when they leave too little room",
+        "CollapsePanels", run("blueslate_compact", "changed")),
+    "ToggleSelectionToolbar": Toggle(
+        "Selection Toolbar", "Shows common commands beside a clicked face, edge, plane or sketch", "SelectionToolbar",
+        run("blueslate_selection", "update")),
+    "Settings": Settings(),
+}
+
+
+def register():
+    for name, command in COMMANDS.items():
+        Gui.addCommand("Blueslate_" + name, command)

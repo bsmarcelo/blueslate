@@ -5,6 +5,7 @@ which is only hidden and comes back with one click.
 """
 import contextlib
 import html
+import sys
 
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -12,7 +13,7 @@ from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
 import blueslate_reorder
-from blueslate_commands import Toggle, tick
+from blueslate_commands import tick
 
 Qt = QtCore.Qt
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
@@ -1249,9 +1250,9 @@ def forget():
 
 
 def rearrange():
-    import blueslate_panels
-    if blueslate_panels._panels:
-        blueslate_panels._panels.reset()
+    panels = sys.modules.get("blueslate_panels")   # it imports this module, and may have failed to load
+    if panels and panels._panels:
+        panels._panels.reset()
 
 
 def set_wanted(on):
@@ -1262,10 +1263,4 @@ def set_wanted(on):
 
 def changed():
     """The setting was changed."""
-    QtCore.QTimer.singleShot(0, update)
-
-
-def register():
-    Gui.addCommand("Blueslate_ToggleFeatureTree", Toggle(
-        "Feature Tree", "Shows the Blueslate feature tree instead of FreeCAD's own", "FeatureTree", changed))
     QtCore.QTimer.singleShot(0, update)

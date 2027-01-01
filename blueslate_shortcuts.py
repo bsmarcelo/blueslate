@@ -10,7 +10,6 @@ from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
 import blueslate_ribbon
-from blueslate_commands import Toggle
 from blueslate_ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
@@ -297,9 +296,3 @@ def changed():
     update()
     if _shortcuts:
         _shortcuts.check()
-
-
-def register():
-    Gui.addCommand("Blueslate_ToggleShortcutBox", Toggle(
-        "Shortcut Box", "Opens common commands at the pointer with a key, Shift+S by default", "ShortcutBox", update))
-    QtCore.QTimer.singleShot(0, update)

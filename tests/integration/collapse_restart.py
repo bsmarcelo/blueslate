@@ -36,7 +36,11 @@ def main():
     wait(500)
     if PHASE == 4:                             # a stock theme was chosen while FreeCAD was closed
         doc = new_part()
-        check(doc and tree_height() > 200, "Under a stock theme the tree is missing")
+        names = "Tree view", "Model", "Property view", "Tasks"
+        docks = {name: dock(name).isVisible() for name in names if dock(name)}
+        check(doc and docks and all(docks.values()), f"Under a stock theme a panel is missing: {docks}")
+        # docked one above the other, FreeCAD's three panels share the height
+        check(tree_height() > (100 if "Property view" in docks else 200), f"{tree_height()} px of the tree are visible")
         return
     doc = new_part()
     check_back("After a crash" if PHASE == 2 else "After closing the window")

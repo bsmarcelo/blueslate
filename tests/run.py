@@ -32,8 +32,10 @@ TIMEOUT = 240                                  # seconds for one FreeCAD process
 MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
            "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
-           "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py",
+           "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py", "blueslate_start.py",
            "Blueslate Dark", "Blueslate Light", "resources")
+
+BROKEN = "broken by tests/run.py"               # the error that a scenario puts into one module
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
 
@@ -68,6 +70,10 @@ SCENARIOS = [
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),
+    scenario("start_stock", layout="docked-combined", theme=None),
+    scenario("start_broken[selection]", layout="docked-combined", broken={"blueslate_selection.py": "1 / 0"}),
+    scenario("start_broken[panels]", layout="floating-separate", theme="Blueslate Light",
+             broken={"blueslate_panels.py": "def broken(:"}),
     scenario("preference_pack", layout="docked-combined", theme=None, phases=2),
     scenario("settings"),
     scenario("settings[light]", theme="Blueslate Light"),
@@ -141,6 +147,8 @@ SCENARIOS = [
       for name in ("collapse", "collapse_tools")),
     scenario("collapse_restart[floating]", layout="floating-combined", phases=4, width=300),
     scenario("collapse_restart[docked]", layout="docked-separate", theme="Blueslate Light", phases=4),
+    scenario("hidden_restart", layout="docked-combined", phases=2),
+    scenario("hidden_restart[light]", layout="docked-separate", theme="Blueslate Light", phases=2),
     scenario("collapse_sides[floating]", layout="floating-separate", right="Property view,", width=300, plain=True),
     scenario("collapse_sides[docked]", layout="docked-separate", theme="Blueslate Light"),
     scenario("selection_commands[solids]", layout="docked-combined", part="solids"),
@@ -223,6 +231,9 @@ def install(profile, case, addon):
             shutil.copytree(source, real / name, ignore=shutil.ignore_patterns("__pycache__"))
         elif source.is_file():
             shutil.copy2(source, real / name)
+    for name, line in case.options.get("broken", {}).items():
+        with open(real / name, "a", encoding="utf-8") as module:
+            module.write(f"\n{line}  # {BROKEN}\n")
     if case.link:
         target.parent.mkdir(exist_ok=True)
         target.symlink_to(real, target_is_directory=True)
@@ -286,6 +297,8 @@ def run_phase(args, case, profile, addon, phase):
     if code:
         return f"FreeCAD exited with {code}"
     found = tracebacks(output) + tracebacks(data["console"])
+    if "broken" in case.options:               # this one is expected, and any other is still a failure
+        found = [block for block in found if BROKEN not in block]
     if found:
         return "Traceback in FreeCAD's output:" + found[0][:2000]
     return None

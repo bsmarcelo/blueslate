@@ -417,23 +417,16 @@ def note(text):
     return label
 
 
-# the menu -----------------------------------------------------------------------------
+# opening it ---------------------------------------------------------------------------
 def opened():
     return Gui.getMainWindow().findChild(QtWidgets.QDialog, "BlueslateSettings")
 
 
-class Settings:
-    def GetResources(self):
-        return {"MenuText": "Settings…", "ToolTip": "All settings of the Blueslate interface"}
-
-    def IsActive(self):
-        return prefs.themed()
-
-    def Activated(self, *_):
-        dialog = opened() or Dialog(Gui.getMainWindow())
-        dialog.show()
-        dialog.raise_()
-        dialog.activateWindow()
+def show():
+    dialog = opened() or Dialog(Gui.getMainWindow())
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
 
 
 def update():
@@ -441,7 +434,3 @@ def update():
     dialog = opened()
     if dialog and not prefs.themed():
         dialog.reject()
-
-
-def register():
-    Gui.addCommand("Blueslate_Settings", Settings())
