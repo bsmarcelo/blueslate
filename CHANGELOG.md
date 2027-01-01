@@ -12,6 +12,8 @@ All notable changes to Blueslate are listed here. The format follows
   returns to where it was, such as the length of a pad (#68).
 - The ribbon keeps a row of its own after you move one of FreeCAD's toolbars. Toolbars that stay visible, such as
   Draft's, were put beside it after a restart or a change of workbench, and cut off at the window's edge (#67).
+- Entries that can be opened have an arrow again in every list, such as the pages in Preferences, "Placement" in
+  Properties, Edit Parameters and the material editor (#61).
 - The mouse wheel over the workbench tabs scrolls them if they don't all fit. It used to mark another workbench without
   opening it (#69).
 - The ribbon button that makes a sketch is labelled "New Sketch". It used to say "Create Datum", and so did the command

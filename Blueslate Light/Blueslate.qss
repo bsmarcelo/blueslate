@@ -3001,7 +3001,8 @@ QLabel#FeatureTreeTitle { font-weight: bold; padding: 4px 6px; }
 #FeatureTreeMore { image: url(qss:blueslate_images/panel-more-@BlueslateVariant.svg); }
 #FeatureTreeArrow { image: url(qss:blueslate_images/panel-fold-@BlueslateVariant.svg); }
 #FeatureTreeArrow:checked { image: url(qss:blueslate_images/panel-unfold-@BlueslateVariant.svg); }
-QTreeView::branch { background-color: transparent; }
+/* Any rule for ::branch takes Qt's arrows away, so name only the trees that get images instead */
+Gui--TreeWidget::branch, QTreeWidget#FeatureTree::branch { background-color: transparent; }
 Gui--TreeWidget::branch:has-siblings:!adjoins-item, QTreeWidget#FeatureTree::branch:has-siblings:!adjoins-item { border-image: url(qss:blueslate_images/branch-line-@BlueslateVariant.svg) 0; image: none; }
 Gui--TreeWidget::branch:has-siblings:adjoins-item, QTreeWidget#FeatureTree::branch:has-siblings:adjoins-item { border-image: url(qss:blueslate_images/branch-stub-@BlueslateVariant.svg) 0; image: none; }
 Gui--TreeWidget::branch:!has-children:!has-siblings:adjoins-item, QTreeWidget#FeatureTree::branch:!has-children:!has-siblings:adjoins-item { border-image: url(qss:blueslate_images/branch-corner-@BlueslateVariant.svg) 0; image: none; }
