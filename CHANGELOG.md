@@ -29,6 +29,8 @@ All notable changes to Blueslate are listed here. The format follows
 - If a feature can't be opened from the feature tree, the Report view says why. Blueslate used to hide the error and
   open the feature in another way (#104).
 - Smooth zoom and the selection toolbar no longer keep a record of every 3D view that was ever open (#105).
+- A 3D view squeezed to no height or width no longer causes an error. The model is back in place once the view has room
+  again (#105).
 
 ## [0.0.18] - 2027-01-01
 

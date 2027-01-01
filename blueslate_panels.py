@@ -245,7 +245,7 @@ class Panels(QtCore.QObject):
         """Remember what each view shows, for the next resize."""
         for p in list(self.ports):
             try:
-                if p.isVisible() and p not in self.resizing:
+                if p.isVisible() and p not in self.resizing and not p.rect().isEmpty():
                     self.known[p] = (p.size(), free_rect(p))
             except RuntimeError:
                 self.ports.remove(p)
@@ -374,7 +374,7 @@ class Panels(QtCore.QObject):
             return
         port = view.graphicsView().viewport()
         free = free_rect(port)
-        if free != port.rect():
+        if free != port.rect() and not free.isEmpty():
             self.start(*move_view(view, port.size(), port.rect(), port.size(), free))
 
     def hold(self):
@@ -413,6 +413,8 @@ class Panels(QtCore.QObject):
                 visible = port.isVisible()
             except (KeyError, RuntimeError):
                 continue
+            if new.isEmpty():
+                continue                       # nothing to fit into. What it showed last counts for the next size
             self.known[port] = (port.size(), new)
             if not fit_free() or not view or not visible or min(size.width(), size.height()) < 80:
                 continue
