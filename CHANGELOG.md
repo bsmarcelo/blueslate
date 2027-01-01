@@ -14,6 +14,8 @@ All notable changes to Blueslate are listed here. The format follows
   Draft's, were put beside it after a restart or a change of workbench, and cut off at the window's edge (#67).
 - The mouse wheel over the workbench tabs scrolls them if they don't all fit. It used to mark another workbench without
   opening it (#69).
+- The ribbon button that makes a sketch is labelled "New Sketch". It used to say "Create Datum", and so did the command
+  search for its entries (#62).
 - `Enter` in "Add a command" on the settings page adds the first match. It used to close the list without adding
   anything, or, without a match, to save and close the settings (#70).
 - The settings say which command already uses the key you choose for the shortcut box. Before, the two took turns without

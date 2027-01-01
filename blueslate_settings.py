@@ -250,7 +250,8 @@ class Commands(Ordered):
 
     def fill(self):
         """The commands to choose from: those that FreeCAD has loaded."""
-        for text, name in sorted((describe(n), n) for n in Gui.listCommands()):
+        for text, name in sorted((describe(n), n) for n in Gui.listCommands()
+                                 if n not in blueslate_ribbon.MISNAMED):
             item = QtGui.QStandardItem(text)
             item.setData(name, Qt.UserRole)
             self.model.appendRow(item)

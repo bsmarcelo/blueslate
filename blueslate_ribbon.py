@@ -15,6 +15,7 @@ IGNORED = ("Workbench", "Help")                # replaced by the tabs, or alread
 LAST = ("View", "Individual Views", "Structure", "Macro")
 DEFAULT_TABS = ("PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,"
                 "TechDrawWorkbench,BIMWorkbench,CAMWorkbench")
+MISNAMED = ("PartDesign_CompSketches",)        # FreeCAD calls this group of sketch commands "Create Datum"
 MEDIUM = 24                                    # FreeCAD's toolbar icon size that the other sizes are based on
 UNLIMITED = 16777215
 FULL, ROW, TABS = 0, 1, 2                     # forms: with names, one row of small icons, and only the tabs
@@ -87,13 +88,15 @@ class CommandButton(QtWidgets.QToolButton):
     def sync(self):
         try:
             a = self.action
-            self.setIcon(a.icon())
+            # This button always runs its first entry, but FreeCAD leaves the icon of the last one chosen on it
+            shown = self.menu().actions()[0] if a.data() in MISNAMED and self.menu() else a
+            self.setIcon(shown.icon())
             self.setEnabled(a.isEnabled())
             self.setCheckable(a.isCheckable())
             self.setChecked(a.isChecked())
-            self.setToolTip(a.toolTip())
+            self.setToolTip(shown.toolTip())
             if self.large:
-                self.setText(two_lines(clean(a.text())))
+                self.setText(two_lines(clean(shown.text())))
         except RuntimeError:                   # the action was deleted with its workbench
             self.setEnabled(False)
 
@@ -149,7 +152,9 @@ class Group(QtWidgets.QFrame):
                 b.setText(two_lines(self.title))
             menu = QtWidgets.QMenu(b)
             for action, sub in self.entries:
-                if sub:
+                if sub and action.data() in MISNAMED:
+                    menu.addActions(sub.actions())
+                elif sub:
                     m = menu.addMenu(action.icon(), clean(action.text()))
                     m.addActions(sub.actions())
                 else:
@@ -506,8 +511,9 @@ class CommandSearch(QtWidgets.QLineEdit):
             for i, action in enumerate(actions):
                 entry = clean(action.text())
                 if entry and action.isVisible() and (entry, source, action.toolTip()) not in listed:
-                    rows.append(((text.lower(), i), f"{text}: {entry}{source}", f"entry:{i}:{name}",
-                                 action.isEnabled()))
+                    title = entry if name in MISNAMED else f"{text}: {entry}"
+                    order = (title.lower(), 0) if name in MISNAMED else (text.lower(), i)
+                    rows.append((order, title + source, f"entry:{i}:{name}", action.isEnabled()))
         for _, text, key, active in sorted(rows, key=lambda r: (not r[3], r[0])):
             item = QtGui.QStandardItem(text)
             item.setData(key, Qt.UserRole)
