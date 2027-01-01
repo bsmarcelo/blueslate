@@ -11,12 +11,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-import blueslate_collapse
-import blueslate_panels
-import blueslate_prefs as prefs
-import blueslate_ribbon
-from blueslate_logic import choose, form
-from blueslate_window import docks, overlays
+from . import collapse, panels, prefs, ribbon
+from .logic import choose, form
+from .window import docks, overlays
 
 Qt = QtCore.Qt
 MODES = prefs.CHOICES["CompactMode"]
@@ -30,7 +27,7 @@ def mode():
     return prefs.read("CompactMode")
 
 
-def collapse():
+def collapsing():
     return prefs.read("CollapsePanels")
 
 
@@ -65,7 +62,7 @@ class Side:
                      if w.metaObject().className() == "Gui::OverlaySizeGrip"), None) if panel else None
         if not grip or self.width() == width:
             return
-        blueslate_panels.hold()                # keeps the model centred beside the panel
+        panels.hold()                          # keeps the model centred beside the panel
         x = width - 1 if self.name == "OverlayLeft" else panel.width() - width
         QtCore.QMetaObject.invokeMethod(grip, "dragMove", Qt.DirectConnection,
                                         QtCore.Q_ARG(QtCore.QPoint, panel.mapToGlobal(QtCore.QPoint(x, 0))))
@@ -95,12 +92,12 @@ class Compact(QtCore.QObject):
         self.low = 0                           # the form of the ribbon that the height asks for
         self.sides = [Side(window, name) for name in SIDES]
         self.mdi = window.findChild(QtWidgets.QMdiArea)
-        blueslate_collapse.give_back(window)   # from a session that ended in a narrow window
-        self.folds = [blueslate_collapse.Fold(window, name) for name in SIDES]
+        collapse.give_back(window)             # from a session that ended in a narrow window
+        self.folds = [collapse.Fold(window, name) for name in SIDES]
         self.decided = None                    # for which window and panels
         self.tool, self.due = False, False     # is a tool open, and did the window change since?
         self.listed = []                       # docks whose View > Panels entry is watched
-        blueslate_panels.listeners.append(self.follow)
+        panels.listeners.append(self.follow)
         QtCore.QObject.connect(window, QtCore.SIGNAL("mainWindowClosed()"), self.leave)   # before the layout is saved
         self.soon = QtCore.QTimer(self, singleShot=True, interval=30)
         self.soon.timeout.connect(self.check)
@@ -122,8 +119,8 @@ class Compact(QtCore.QObject):
 
     def check(self):
         self.on = self.wanted()
-        self.low, ribbon = form(mode(), self.on, self.window.height(), self.low)
-        blueslate_ribbon.set_form(ribbon)
+        self.low, shape = form(mode(), self.on, self.window.height(), self.low)
+        ribbon.set_form(shape)
         shown = [s for s in self.sides if s.panel()]
         for side in shown:
             if self.on:
@@ -135,7 +132,7 @@ class Compact(QtCore.QObject):
     # collapsing panels --------------------------------------------------------
     def fold(self):
         """Decide again if the window's size or the panels' place changed. Dragging a panel's edge is neither."""
-        on = self.on and collapse()
+        on = self.on and collapsing()
         now = on, self.window.width(), [f.place() for f in self.folds]
         if self.decided and now[1] == self.decided[1]:
             for f in self.folds:
@@ -154,7 +151,7 @@ class Compact(QtCore.QObject):
             f.collapsed = f.name in chosen
             f.opened = f.opened and f.collapsed
         if any(f.stale() for f in rest):
-            blueslate_panels.hold()            # the model moves to the middle of the new free area
+            panels.hold()                      # the model moves to the middle of the new free area
         for f in rest:
             f.apply()
 
@@ -164,7 +161,7 @@ class Compact(QtCore.QObject):
             if dock not in self.listed:
                 self.listed.append(dock)
                 dock.toggleViewAction().triggered.connect(lambda *_, d=dock: self.picked(d))
-        tool = blueslate_panels.busy()
+        tool = panels.busy()
         if tool != self.tool:
             self.tool = tool
             if not tool and self.due:
@@ -179,7 +176,7 @@ class Compact(QtCore.QObject):
 
     def picked(self, dock):
         """An entry of View > Panels was used. FreeCAD does that too, when a tool opens or closes."""
-        if self.tool or blueslate_panels.busy():
+        if self.tool or panels.busy():
             return
         for f in self.folds:
             if f.collapsed and not f.opened and f.holds(dock):
@@ -189,8 +186,8 @@ class Compact(QtCore.QObject):
         """Every panel as the user had it."""
         self.look.stop()
         self.soon.stop()
-        if self.follow in blueslate_panels.listeners:
-            blueslate_panels.listeners.remove(self.follow)
+        if self.follow in panels.listeners:
+            panels.listeners.remove(self.follow)
         for f in self.folds:
             f.close()
         self.folds = []
@@ -199,7 +196,7 @@ class Compact(QtCore.QObject):
         self.leave()
         QtCore.QObject.disconnect(self.window, QtCore.SIGNAL("mainWindowClosed()"), self.leave)
         self.window.removeEventFilter(self)
-        blueslate_ribbon.set_form(blueslate_ribbon.FULL)
+        ribbon.set_form(ribbon.FULL)
 
 
 def mark():
@@ -225,7 +222,7 @@ def update():
             _compact = None
         for name in SIDES:                     # also when the theme changed while FreeCAD was closed
             Side(Gui.getMainWindow(), name).give_back()
-        blueslate_collapse.give_back(Gui.getMainWindow())
+        collapse.give_back(Gui.getMainWindow())
 
 
 def changed():

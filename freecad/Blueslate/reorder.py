@@ -11,7 +11,7 @@ import re
 import FreeCAD as App
 import FreeCADGui as Gui
 
-import blueslate_prefs as prefs
+from . import prefs
 
 translate = App.Qt.translate
 CLOSE = 1e-4                                   # mm

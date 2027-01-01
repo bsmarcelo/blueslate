@@ -18,6 +18,7 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PACKAGE = ROOT / "freecad" / "Blueslate"
 FOLDER = ROOT / "translations"
 MARKS = ("translate", "QT_TRANSLATE_NOOP")
 QM_MAGIC = bytes.fromhex("3cb86418caef9c95cd211cbf60a1bddd")
@@ -42,7 +43,7 @@ def texts_of(source, name="<text>"):
 
 def texts():
     found = {}
-    for path in sorted(ROOT.glob("blueslate_*.py")):
+    for path in sorted(PACKAGE.glob("*.py")):
         for key, plural in texts_of(path.read_text(encoding="utf-8"), path.name).items():
             found[key] = found.get(key, False) or plural
     return found

@@ -9,9 +9,8 @@ import math
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_panels
-import blueslate_prefs as prefs
-from blueslate_window import Views
+from . import panels, prefs
+from .window import Views
 
 Qt = QtCore.Qt
 VIEW = prefs.group("View")
@@ -113,7 +112,7 @@ class Zoomer(QtCore.QObject):
         pos, at, buttons, modifiers = self.state
         zooming_out = (units > 0) != VIEW.GetBool("InvertZoom", True)
         if zooming_out and drift():
-            c = blueslate_panels.free_center(self.port)
+            c = panels.free_center(self.port)
             pos = c + (pos - c) * (1 - drift())
         step = QtGui.QWheelEvent(pos, at, QtCore.QPoint(), QtCore.QPoint(0, units), buttons, modifiers,
                                  Qt.NoScrollPhase, False)

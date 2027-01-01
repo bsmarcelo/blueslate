@@ -7,15 +7,11 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_start  # noqa: E402
+from freecad.Blueslate import start as blueslate_start  # noqa: E402
 
 BROKEN = next(iter(OPTIONS["broken"])).removesuffix(".py")
-OFF = {"blueslate_selection": ["blueslate_settings"],
-       "blueslate_panels": ["blueslate_zoom", "blueslate_compact", "blueslate_selection", "blueslate_settings"]}[BROKEN]
-
-
-def report():
-    return dock("Report view").findChild(QtWidgets.QTextEdit).toPlainText()
+OFF = {"selection": ["settings"],
+       "panels": ["zoom", "compact", "selection", "settings"]}[BROKEN]
 
 
 def ribbon_shown():
@@ -31,7 +27,7 @@ def main():
     check(told == OFF, f"Reported as off: {told}, not {OFF}")
 
     def working():
-        return [n for n in blueslate_start.FEATURES if n in sys.modules]
+        return [n for n in blueslate_start.FEATURES if "freecad.Blueslate." + n in sys.modules]
     check(working() == [n for n in blueslate_start.FEATURES if n != BROKEN and n not in OFF], f"Loaded: {working()}")
 
     doc = new_part()
@@ -45,7 +41,7 @@ def main():
         trigger("Blueslate_ToggleFeatureTree")
         check(bool(feature_tree() and feature_tree().isVisible()) == on, f"The tree is {'hidden' if on else 'shown'}")
     trigger("Blueslate_Settings")              # needs the broken one
-    check("blueslate_settings is not loaded" in report(), "Nothing tells why the settings page doesn't open")
+    check("settings is not loaded" in report(), "Nothing tells why the settings page doesn't open")
     check(report().count("Traceback") == 1, f"Reported again: {report()}")
     Gui.ActiveDocument.setEdit(doc.getObject("Pad"))
     wait_until(lambda: Gui.Control.activeDialog(), "the pad's Tasks panel")

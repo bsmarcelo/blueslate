@@ -4,8 +4,10 @@ import ast
 import unittest
 
 import project
-from blueslate_logic import Rect, Size, fit_groups, group_title, reframe, two_lines
 
+logic = project.module("logic")
+Rect, Size, reframe = logic.Rect, logic.Size, logic.reframe
+fit_groups, group_title, two_lines = logic.fit_groups, logic.group_title, logic.two_lines
 VIEW = Size(1000, 800)
 WHOLE = Rect(0, 0, 1000, 800)
 
@@ -121,7 +123,7 @@ class Titles(unittest.TestCase):
 
 class Module(unittest.TestCase):
     def test_needs_no_freecad(self):
-        tree = ast.parse(project.read("blueslate_logic.py"))
+        tree = ast.parse(project.read(project.PACKAGE / "logic.py"))
         found = {n.module if isinstance(n, ast.ImportFrom) else n.names[0].name for n in ast.walk(tree)
                  if isinstance(n, (ast.Import, ast.ImportFrom))}
         self.assertEqual(found, {"collections.abc", "typing"})

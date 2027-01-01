@@ -6,9 +6,8 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_reorder
-from blueslate_tree_outline import is_shown
+from . import prefs, reorder
+from .tree_outline import is_shown
 
 Qt = QtCore.Qt
 translate = App.Qt.translate
@@ -145,7 +144,7 @@ class Tree(QtWidgets.QTreeWidget):
             if obj:
                 self.eye, self.passed = (obj.Name, not is_shown(obj), event.position().toPoint().y()), []
         if event.button() == Qt.LeftButton and not event.modifiers() and item and item.data(0, KIND) == "step" \
-                and self.columnAt(event.position().toPoint().x()) == 0 and blueslate_reorder.wanted():
+                and self.columnAt(event.position().toPoint().x()) == 0 and reorder.wanted():
             self.pressed = item.data(0, NAME), event.position().toPoint()
         super().mousePressEvent(event)
 
@@ -301,10 +300,10 @@ class Tree(QtWidgets.QTreeWidget):
             reason = translate("Blueslate", "Clear the filter first.")
         else:
             try:
-                self.check = self.check or blueslate_reorder.Check(feature)
+                self.check = self.check or reorder.Check(feature)
                 yield from self.check.steps(self.find(after) if after else None)
-                reason = blueslate_reorder.blocked()
-            except blueslate_reorder.Refused as e:
+                reason = reorder.blocked()
+            except reorder.Refused as e:
                 reason = str(e)
             except Exception as e:             # not sure that it is safe
                 App.Console.PrintWarning(f"Blueslate: can't check a move of {self.feature.text(0)}: {e}\n")

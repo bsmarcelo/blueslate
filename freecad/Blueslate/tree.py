@@ -7,9 +7,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-import blueslate_prefs as prefs
-from blueslate_commands import tick
-from blueslate_tree_panel import FeatureTree
+from . import prefs
+from .commands import tick
+from .tree_panel import FeatureTree
 
 WATCHED = {"Group", "Tip", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}

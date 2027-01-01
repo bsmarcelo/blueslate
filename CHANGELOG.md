@@ -6,6 +6,17 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Blueslate's code is now in `freecad/Blueslate/`, the layout that FreeCAD recommends, so that its modules can't clash
+  with those of another add-on. Your settings stay. If you unzip it over an older version, the old `blueslate_*.py` files
+  stay in Blueslate's folder. They do nothing, and you can delete them (#116).
+- A macro of your own that imports one of Blueslate's modules must use the new names, such as
+  `from freecad.Blueslate import ribbon` instead of `import blueslate_ribbon` (#116).
+- If an older version of Blueslate starts from another folder, or was unzipped over a newer one, only the older one runs.
+  The Report view names the folder to delete (#116).
+- If Blueslate can't start because a file is missing, the Report view says so (#116).
+
 ## [0.0.19] - 2027-01-01
 
 ### Added

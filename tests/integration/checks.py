@@ -182,7 +182,7 @@ def run_button(command):
 # reordering features -------------------------------------------------------
 def snapshot(doc):
     """All that a move could change: order, tip, visibility, links, places and shapes."""
-    import blueslate_reorder as reorder
+    from freecad.Blueslate import reorder as reorder
     found = {}
     for o in doc.Objects:
         shape = getattr(o, "Shape", None)
@@ -212,7 +212,7 @@ def differences(before, after):
 
 
 def order(body):
-    import blueslate_reorder as reorder
+    from freecad.Blueslate import reorder as reorder
     return [o.Name for o in reorder.solids(body)]
 
 

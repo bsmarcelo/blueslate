@@ -5,7 +5,7 @@ import re
 import sys
 import unittest
 
-from project import ROOT, name, read
+from project import PACKAGE, ROOT, name, read
 
 sys.path.insert(0, str(ROOT / "tools"))
 import translations  # noqa: E402
@@ -46,7 +46,7 @@ class Translations(unittest.TestCase):
         self.assertGreater(len(self.files), 0)
 
     def test_no_text_was_forgotten(self):
-        found = [f"{name(p)}:{line}: {text}" for p in ROOT.glob("blueslate_*.py")
+        found = [f"{name(p)}:{line}: {text}" for p in PACKAGE.glob("*.py")
                  for line, text in untranslated(read(p))]
         self.assertEqual(found, [])
 

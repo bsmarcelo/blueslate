@@ -8,11 +8,9 @@ stores. Their names are therefore kept in Mod/Blueslate until they are back, als
 import FreeCAD as App
 from PySide import QtCore, QtWidgets
 
-import blueslate_panels
-import blueslate_prefs as prefs
-import blueslate_ribbon
-from blueslate_panels import busy, overlay_of
-from blueslate_window import VIEWER, docks, find_dock, overlays, splitter_of
+from . import panels, prefs, ribbon
+from .panels import busy, overlay_of
+from .window import VIEWER, docks, find_dock, overlays, splitter_of
 
 Qt = QtCore.Qt
 translate = App.Qt.translate
@@ -182,7 +180,7 @@ class Fold(QtCore.QObject):
         self.veiled = False
         if not self.overlay():
             return
-        blueslate_panels.rearrange()
+        panels.rearrange()
         split = splitter_of(self.panel)
         for i in range(split.count()):         # changing the workbench hides them one by one
             split.widget(i).show()
@@ -213,7 +211,7 @@ class Fold(QtCore.QObject):
         prefs.PARAM.RemString(record_key(self.name))
         for d in docks:
             d.show()
-        blueslate_panels.rearrange()
+        panels.rearrange()
         self.window.layout().activate()
         here = self.shown_docks()
         if here and self.docked and self.docked_now() != self.docked:
@@ -236,7 +234,7 @@ class Fold(QtCore.QObject):
 
     def open(self, on):
         """Show or hide the panels for the user. The view must not move, now or at the next resize."""
-        blueslate_panels.catch_up()
+        panels.catch_up()
         self.opened = on
         self.apply()
         if on and self.overlay() and not self.in_3d():
@@ -245,7 +243,7 @@ class Fold(QtCore.QObject):
             inside = next((w for w in self.panel.findChildren(QtWidgets.QAbstractItemView) if w.isVisible()), None)
             if inside:
                 inside.setFocus()              # or FreeCAD hides the panel again
-        blueslate_panels.stay()
+        panels.stay()
 
     # the button ---------------------------------------------------------------
     def place_button(self):
@@ -266,7 +264,7 @@ class Fold(QtCore.QObject):
                                else translate("Blueslate", "Show panels"))
         if self.button.isHidden():
             self.button.show()
-            if not blueslate_ribbon.dropped():
+            if not ribbon.dropped():
                 self.button.raise_()
 
     def cube_height(self):

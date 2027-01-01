@@ -7,13 +7,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_panels  # noqa: E402
-import blueslate_reorder  # noqa: E402
-import blueslate_tree_outline as outline  # noqa: E402
-
-
-def report():
-    return dock("Report view").findChild(QtWidgets.QTextEdit).toPlainText()
+from freecad.Blueslate import panels as blueslate_panels  # noqa: E402
+from freecad.Blueslate import reorder as blueslate_reorder  # noqa: E402
+from freecad.Blueslate import tree_outline as outline  # noqa: E402
 
 
 class Stuck:

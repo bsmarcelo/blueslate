@@ -8,10 +8,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_text
-from blueslate_logic import fit_groups, group_title, two_lines
-from blueslate_window import overlays
+from . import prefs, text as texts
+from .logic import fit_groups, group_title, two_lines
+from .window import overlays
 
 Qt = QtCore.Qt
 translate = App.Qt.translate
@@ -50,7 +49,7 @@ def command_title(name):
     """What FreeCAD calls a command in its menus, in the user's language."""
     actions = Gui.Command.get(name).getAction()
     # A list of files or windows can have a single entry, whose text isn't the name of the command
-    text = actions[0].text() if len(actions) == 1 and name not in NOT_LISTED else blueslate_text.of_command(name)
+    text = actions[0].text() if len(actions) == 1 and name not in NOT_LISTED else texts.of_command(name)
     return clean(text)
 
 
@@ -821,7 +820,7 @@ class Ribbon(QtCore.QObject):
     def specs(self, shown, workbench):
         """(title, entries) of each group, from left to right."""
         order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
-        found = [(group_title(key, shown[key].windowTitle(), workbench, blueslate_text.group_name),
+        found = [(group_title(key, shown[key].windowTitle(), workbench, texts.group_name),
                   self.entries(shown[key])) for key in order]
         return [(title, entries) for title, entries in found if entries]
 
@@ -897,7 +896,7 @@ def place_document_tabs():
 
 
 def set_form(form):
-    """How much of the ribbon to show: FULL, ROW or TABS. blueslate_compact.py decides when."""
+    """How much of the ribbon to show: FULL, ROW or TABS. compact.py decides when."""
     global _form
     if form != _form:
         _form = form

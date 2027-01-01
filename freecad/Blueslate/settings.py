@@ -10,14 +10,8 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-import blueslate_compact
-import blueslate_panels
-import blueslate_prefs as prefs
-import blueslate_ribbon
-import blueslate_selection
-import blueslate_shortcuts
-import blueslate_tree
-from blueslate_commands import tick
+from . import compact, panels, prefs, ribbon, selection, shortcuts, tree
+from .commands import tick
 
 Qt = QtCore.Qt
 translate = App.Qt.translate
@@ -41,11 +35,11 @@ COMMANDS = {
 }
 # What must run after a change. The other settings are read each time they are needed.
 EFFECTS = {
-    "Ribbon": blueslate_ribbon.changed, "Tabs": blueslate_ribbon.changed,
-    "FeatureTree": blueslate_tree.changed, "OnePanel": blueslate_panels.changed,
-    "CompactMode": blueslate_compact.changed, "CollapsePanels": blueslate_compact.changed,
-    "SelectionToolbar": blueslate_selection.update,
-    "ShortcutBox": blueslate_shortcuts.changed, "ShortcutKey": blueslate_shortcuts.changed,
+    "Ribbon": ribbon.changed, "Tabs": ribbon.changed,
+    "FeatureTree": tree.changed, "OnePanel": panels.changed,
+    "CompactMode": compact.changed, "CollapsePanels": compact.changed,
+    "SelectionToolbar": selection.update,
+    "ShortcutBox": shortcuts.changed, "ShortcutKey": shortcuts.changed,
 }
 
 
@@ -81,7 +75,7 @@ def users_of(key):
         command = Gui.Command.get(name)
         # The box makes way for Snap Lock by itself, but only with the default key
         if command.getShortcut() and not (name == "Draft_Snap_Lock" and portable(key) == prefs.DEFAULTS["ShortcutKey"]):
-            used.append((blueslate_ribbon.command_title(name), command.getShortcut()))
+            used.append((ribbon.command_title(name), command.getShortcut()))
     for group in Gui.getMainWindow().findChildren(QtGui.QActionGroup):    # entries that are no commands themselves
         used += [(a.text(), a.shortcut().toString()) for a in group.actions() if not a.shortcut().isEmpty()]
     found = {}
@@ -89,7 +83,7 @@ def users_of(key):
         other = QtGui.QKeySequence(text)
         none = QtGui.QKeySequence.NoMatch      # not false in Python
         if key.matches(other) != none or other.matches(key) != none:
-            found[blueslate_ribbon.clean(name) + ("" if other == key else f" ({text})")] = other == key
+            found[ribbon.clean(name) + ("" if other == key else f" ({text})")] = other == key
     return sorted(found, key=found.get, reverse=True)       # those with just this key come first
 
 
@@ -217,7 +211,7 @@ class Tabs(Ordered):
         return ",".join(i.data(Qt.UserRole) for i in self.rows() if i.checkState() == Qt.Checked)
 
     def show_value(self, text):
-        found, chosen = blueslate_ribbon.workbenches(), prefs.split(text)
+        found, chosen = ribbon.workbenches(), prefs.split(text)
         missing = translate("Blueslate", "{name} (not available)")
         self.list.clear()
         for key in chosen:                     # one that isn't there now can come back
@@ -229,7 +223,7 @@ class Tabs(Ordered):
 
 class Commands(Ordered):
     """The commands of one kind of shortcut box."""
-    MOST = len(blueslate_shortcuts.DIGITS)
+    MOST = len(shortcuts.DIGITS)
 
     def __init__(self):
         super().__init__()
@@ -251,7 +245,7 @@ class Commands(Ordered):
     def fill(self):
         """The commands to choose from: those that FreeCAD has loaded."""
         for text, name in sorted((describe(n), n) for n in Gui.listCommands()
-                                 if n not in blueslate_ribbon.MISNAMED):
+                                 if n not in ribbon.MISNAMED):
             item = QtGui.QStandardItem(text)
             item.setData(name, Qt.UserRole)
             self.model.appendRow(item)
@@ -297,7 +291,7 @@ class Commands(Ordered):
 def describe(name):
     """A command as in the ribbon's search. Its name must do while its workbench isn't loaded."""
     command = Gui.Command.get(name)
-    text = blueslate_ribbon.command_title(name) if command else ""
+    text = ribbon.command_title(name) if command else ""
     group, _, rest = name.partition("_")
     return f"{text or re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', rest or name)}   ({group})"
 

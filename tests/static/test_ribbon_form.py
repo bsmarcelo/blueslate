@@ -2,8 +2,9 @@
 """How much of the ribbon a window's size leaves."""
 import unittest
 
-import project  # noqa: F401  finds the modules
-from blueslate_logic import form
+from project import module
+
+form = module("logic").form
 
 
 class Form(unittest.TestCase):

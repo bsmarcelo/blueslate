@@ -60,7 +60,7 @@ def line_colour():
         row = row.child(row.childCount() - 1)
     image = tree.viewport().grab().toImage()
     y = tree.visualItemRect(row).bottom()
-    import blueslate_tree_rows
+    from freecad.Blueslate import tree_rows as blueslate_tree_rows
     wanted = QtGui.QColor(blueslate_tree_rows.colors()["bar"])
     return sum(image.pixelColor(x, y) == wanted for x in range(10, image.width() - 10))
 
@@ -119,7 +119,7 @@ def main():
     check(not differences(before, snapshot(doc)), f"Something changed: {differences(before, snapshot(doc))}")
 
     # the tree waits for the end of a move, even if FreeCAD handles events in the middle
-    import blueslate_reorder
+    from freecad.Blueslate import reorder as blueslate_reorder
     original, shown = blueslate_reorder.relink, []
 
     def slowly(*args):

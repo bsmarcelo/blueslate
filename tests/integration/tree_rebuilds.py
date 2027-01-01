@@ -8,9 +8,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-import blueslate_tree  # noqa: E402
-import blueslate_tree_outline  # noqa: E402
-import blueslate_tree_panel  # noqa: E402
+from freecad.Blueslate import tree as blueslate_tree  # noqa: E402
+from freecad.Blueslate import tree_outline as blueslate_tree_outline  # noqa: E402
+from freecad.Blueslate import tree_panel as blueslate_tree_panel  # noqa: E402
 
 counted = collections.Counter()                # names of the objects asked for their children, and "rebuild"
 

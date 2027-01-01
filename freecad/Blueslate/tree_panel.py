@@ -11,9 +11,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-from blueslate_tree_actions import Actions
-from blueslate_tree_outline import BRANCHES, Outline, is_a, is_loose, is_shown
-from blueslate_tree_rows import FAILED, KEY, KIND, LABEL, NAME, Tree, below, colors
+from .tree_actions import Actions
+from .tree_outline import BRANCHES, Outline, is_a, is_loose, is_shown
+from .tree_rows import FAILED, KEY, KIND, LABEL, NAME, Tree, below, colors
 
 Qt = QtCore.Qt
 translate = App.Qt.translate

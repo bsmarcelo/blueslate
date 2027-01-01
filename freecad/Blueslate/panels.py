@@ -14,11 +14,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-import blueslate_prefs as prefs
-import blueslate_ribbon
-import blueslate_tree
-from blueslate_logic import Rect, Size, reframe
-from blueslate_window import Views, alive, find_dock, forget_docks, overlays, splitter_of, watch_docks
+from . import prefs, ribbon, tree
+from .logic import Rect, Size, reframe
+from .window import Views, alive, find_dock, forget_docks, overlays, splitter_of, watch_docks
 
 Qt = QtCore.Qt
 NUMBER = r"[-+]?[\d.]+(?:e[-+]?\d+)?"
@@ -165,18 +163,18 @@ class Panels(QtCore.QObject):
                 self.fits.append(a)
         self.views = Views(self, mw, self.halt)
         watch_docks(mw)
-        blueslate_tree.listeners.append(self.reset)
+        tree.listeners.append(self.reset)
         restore_hidden(self.mw)
         self.look.start()
 
     def close(self):
         for t in (self.look, self.settle, self.moves):
             t.stop()
-        blueslate_tree.listeners.remove(self.reset)
+        tree.listeners.remove(self.reset)
         self.views.detach()
         for a in self.fits:
             a.triggered.disconnect(self.fitted)
-        blueslate_tree.set_properties(False)
+        tree.set_properties(False)
         self.arrange(False, stacked=True)
         restore_hidden(self.mw)
         forget_docks()
@@ -187,9 +185,9 @@ class Panels(QtCore.QObject):
 
     # one panel at a time ----------------------------------------------------
     def check(self):
-        if blueslate_tree.lost():
-            blueslate_tree.update()            # the panel layout was changed in Preferences
-        blueslate_ribbon.place_document_tabs()
+        if tree.lost():
+            tree.update()                      # the panel layout was changed in Preferences
+        ribbon.place_document_tabs()
         self.note()
         if one_panel():
             self.follow_tool()
@@ -227,16 +225,16 @@ class Panels(QtCore.QObject):
         """Apply the current choices from scratch."""
         self.active = None
         on = one_panel()
-        blueslate_tree.set_properties(on and self.properties_share_place())
+        tree.set_properties(on and self.properties_share_place())
         if not on:
             self.arrange(False, stacked=True)
             restore_hidden(self.mw)
 
     def docks(self):
-        tree = find_dock(self.mw, "Tree view", "Model")
+        tree_dock = find_dock(self.mw, "Tree view", "Model")
         visible = [find_dock(self.mw, n) for n in ("Tree view", "Model")]
-        tree = next((d for d in visible if d and in_use(d)), tree)
-        return tree, find_dock(self.mw, "Tasks"), find_dock(self.mw, "Property view")
+        tree_dock = next((d for d in visible if d and in_use(d)), tree_dock)
+        return tree_dock, find_dock(self.mw, "Tasks"), find_dock(self.mw, "Property view")
 
     def together(self, a, b):
         if not a or not b:
@@ -247,29 +245,29 @@ class Panels(QtCore.QObject):
         return not a.isFloating() and not b.isFloating() and self.mw.dockWidgetArea(a) == self.mw.dockWidgetArea(b)
 
     def properties_share_place(self):
-        tree, _, props = self.docks()
-        if tree and tree.objectName() == "Model":
+        tree_dock, _, props = self.docks()
+        if tree_dock and tree_dock.objectName() == "Model":
             return True
-        return self.together(tree, props)
+        return self.together(tree_dock, props)
 
     def arrange(self, tool_open, stacked=False):
         """Show the Tasks panel alone while a tool is open, and everything but it otherwise."""
-        tree, tasks, props = self.docks()
-        if not self.together(tree, tasks) and not (props and self.together(tree, props)):
+        tree_dock, tasks, props = self.docks()
+        if not self.together(tree_dock, tasks) and not (props and self.together(tree_dock, props)):
             return
-        show, hide = self.sort_out(tool_open, tree, tasks, props)
-        overlay = overlay_of(tree)
+        show, hide = self.sort_out(tool_open, tree_dock, tasks, props)
+        overlay = overlay_of(tree_dock)
         if overlay:
             self.share_out(overlay, show, hide, stacked)
-        elif not stacked and not self.mw.tabifiedDockWidgets(tree):    # FreeCAD already raises the right tab
+        elif not stacked and not self.mw.tabifiedDockWidgets(tree_dock):    # FreeCAD already raises the right tab
             self.swap_docks(show, hide)
 
-    def sort_out(self, tool_open, tree, tasks, props):
+    def sort_out(self, tool_open, tree_dock, tasks, props):
         """(panels to show, panels to hide). Those that are in neither have a place of their own."""
-        tabbed = blueslate_tree.has_properties()
-        shared = self.together(tree, tasks)
-        show = [tasks] if tool_open and shared else [tree] + ([props] if props and not tabbed else [])
-        hide = [d for d in (tree, tasks if shared else None, props if self.together(tree, props) else None)
+        tabbed = tree.has_properties()
+        shared = self.together(tree_dock, tasks)
+        show = [tasks] if tool_open and shared else [tree_dock] + ([props] if props and not tabbed else [])
+        hide = [d for d in (tree_dock, tasks if shared else None, props if self.together(tree_dock, props) else None)
                 if d and d not in show]
         return show, hide
 
@@ -294,7 +292,7 @@ class Panels(QtCore.QObject):
             if d.isVisible() or d.toggleViewAction().isChecked():
                 hidden.add(d.objectName())
                 if current:
-                    blueslate_tree.keep_focus(d, current.widget())
+                    tree.keep_focus(d, current.widget())
                 d.hide()
         for d in show:
             if d.objectName() in hidden:

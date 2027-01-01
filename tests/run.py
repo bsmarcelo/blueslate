@@ -11,6 +11,7 @@ screenshots in tests/output/.
 """
 import argparse
 import collections
+import io
 import json
 import os
 import pathlib
@@ -18,6 +19,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -30,17 +32,11 @@ ROOT = TESTS.parent
 OUTPUT = TESTS / "output"
 SCREEN = "-screen 0 1400x1100x24"
 TIMEOUT = 240                                  # seconds for one FreeCAD process
-MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
-           "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
-           "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
-           "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py", "blueslate_start.py",
-           "blueslate_window.py", "blueslate_logic.py", "blueslate_text.py",
-           "blueslate_tree_outline.py",
-           "blueslate_tree_rows.py",
-           "blueslate_tree_actions.py",
-           "blueslate_tree_panel.py",
-           "Blueslate Dark", "Blueslate Light", "resources", "translations")
+PARTS = ("InitGui.py", "package.xml", "freecad", "Blueslate Dark", "Blueslate Light", "resources",
+         "translations")
+PACKAGE = pathlib.Path("freecad", "Blueslate")
 
+LAST_FLAT = "v0.0.19"                           # the last version without the package freecad.Blueslate
 BROKEN = "broken by tests/run.py"               # the error that a scenario puts into one module
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
@@ -59,6 +55,10 @@ SCENARIOS = [
     scenario("folder[my theme]", theme=None, folder="my theme", phases=2),
     scenario("folder[symlink]", theme=None, link=True, phases=2),
     scenario("folder_moved", script="folder", theme=None, phases=3, move="Blueslate-0.0.2", moved=True),
+    scenario("upgrade", theme=None, phases=4, versions=(LAST_FLAT, None, LAST_FLAT, None)),
+    scenario("upgrade[my theme]", theme=None, folder="my theme", phases=4, versions=(LAST_FLAT, None, LAST_FLAT, None)),
+    scenario("start_twice", folder="newer", other=LAST_FLAT),
+    scenario("start_missing", missing="prefs.py"),
     scenario("ribbon"),
     scenario("ribbon_labels", layout="docked-combined"),
     scenario("ribbon_labels[large]", layout="floating-separate", theme="Blueslate Light", dpi=125),
@@ -82,9 +82,9 @@ SCENARIOS = [
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),
     scenario("start_stock", layout="docked-combined", theme=None),
-    scenario("start_broken[selection]", layout="docked-combined", broken={"blueslate_selection.py": "1 / 0"}),
+    scenario("start_broken[selection]", layout="docked-combined", broken={"selection.py": "1 / 0"}),
     scenario("start_broken[panels]", layout="floating-separate", theme="Blueslate Light",
-             broken={"blueslate_panels.py": "def broken(:"}),
+             broken={"panels.py": "def broken(:"}),
     scenario("preference_pack", layout="docked-combined", theme=None, phases=2),
     scenario("settings"),
     scenario("settings[light]", theme="Blueslate Light"),
@@ -244,19 +244,37 @@ def write_profile(profile, case):
     ET.ElementTree(top).write(profile / "user.cfg", encoding="UTF-8", xml_declaration=True)
 
 
+def unpack(folder, version, addon):
+    """Put the tested copy, or a released version, into a folder. As with a zip, a file that is there already stays
+    unless there is a new one with the same name."""
+    if version:
+        folder.mkdir(parents=True, exist_ok=True)
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", version], stdout=subprocess.PIPE)
+        if archive.returncode:
+            sys.exit(f"{version} is missing. Get it with: git fetch origin tag {version}")
+        with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as files:
+            files.extractall(folder, filter="data")
+        return
+    for name in PARTS:
+        source = addon / name
+        if source.is_dir():
+            shutil.copytree(source, folder / name, ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+        elif source.is_file():
+            shutil.copy2(source, folder / name)
+
+
 def install(profile, case, addon):
     """Put the add-on into the profile's Mod folder and return where it really is."""
     target = profile / "Mod" / case.folder
     real = profile / "clone" if case.link else target
     real.mkdir(parents=True)
-    for name in MODULES:
-        source = addon / name
-        if source.is_dir():
-            shutil.copytree(source, real / name, ignore=shutil.ignore_patterns("__pycache__"))
-        elif source.is_file():
-            shutil.copy2(source, real / name)
+    unpack(real, case.options.get("versions", [None])[0], addon)
+    if "other" in case.options:                # a second copy, in a folder of its own
+        unpack(profile / "Mod" / "Blueslate", case.options["other"], addon)
+    if "missing" in case.options:
+        (real / PACKAGE / case.options["missing"]).unlink()
     for name, line in case.options.get("broken", {}).items():
-        with open(real / name, "a", encoding="utf-8") as module:
+        with open(real / PACKAGE / name, "a", encoding="utf-8") as module:
             module.write(f"\n{line}  # {BROKEN}\n")
     if case.link:
         target.parent.mkdir(exist_ok=True)
@@ -323,6 +341,9 @@ def run_phase(args, case, profile, addon, phase):
     found = tracebacks(output) + tracebacks(data["console"])
     if "broken" in case.options:               # this one is expected, and any other is still a failure
         found = [block for block in found if BROKEN not in block]
+    if "missing" in case.options:
+        module = pathlib.Path(case.options["missing"]).stem
+        found = [block for block in found if f"cannot import name '{module}'" not in block]
     if found:
         return "Traceback in FreeCAD's output:" + found[0][:2000]
     return None
@@ -339,6 +360,8 @@ def run_scenario(args, case):
         for phase in range(1, case.phases + 1):
             if phase == 2 and case.move:       # the user renames the folder between two sessions
                 addon = addon.rename(addon.with_name(case.move))
+            if phase > 1 and "versions" in case.options:    # another version is unzipped over the one before
+                unpack(addon, case.options["versions"][phase - 1], args.addon)
             error = run_phase(args, case, profile, addon, phase)
             if error:
                 error = f"phase {phase}: {error}" if case.phases > 1 else error

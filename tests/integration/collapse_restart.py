@@ -50,7 +50,8 @@ def main():
         wait(500)
         mw().close()                           # stores the layout
         return
-    import blueslate_compact                   # leave everything as it is, and change only the theme
+    # leave everything as it is, and change only the theme
+    from freecad.Blueslate import compact as blueslate_compact
     App.saveParameter()
     Gui._blueslate_theme_observer[0].Detach(Gui._blueslate_theme_observer[1])
     param("MainWindow").SetString("Theme", "FreeCAD Light")

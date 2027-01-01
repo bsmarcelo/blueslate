@@ -38,7 +38,7 @@ def press(name):
 
 def stored():
     """The settings that differ from the defaults."""
-    import blueslate_prefs
+    from freecad.Blueslate import prefs as blueslate_prefs
     found = param("Mod/Blueslate").GetContents() or []
     return {name: value for _, name, value in found if name in blueslate_prefs.DEFAULTS}
 
@@ -109,7 +109,7 @@ def check_tabs():
 
 
 def check_box():
-    import blueslate_shortcuts
+    from freecad.Blueslate import shortcuts as blueslate_shortcuts
     page().findChild(QtWidgets.QTabWidget).setCurrentIndex(2)
     key = field("ShortcutKey").findChild(QtWidgets.QKeySequenceEdit)
     key.setFocus()

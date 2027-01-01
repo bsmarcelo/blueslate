@@ -45,9 +45,9 @@ GROUPS = (
 )
 
 
-def start():
+def start(root):
     """Let FreeCAD find Blueslate's translations. It loads the one for its language, now and after each change."""
-    Gui.addLanguagePath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "translations"))
+    Gui.addLanguagePath(os.path.join(root, "translations"))
     Gui.updateLocale()
 
 

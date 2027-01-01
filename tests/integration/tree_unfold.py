@@ -9,7 +9,7 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 from harness import *  # noqa: E402, F403
 from checks import pick, press  # noqa: E402
 
-KEY = Qt.UserRole + 2                         # where blueslate_tree_rows stores the stable id of a row
+KEY = Qt.UserRole + 2                         # where tree_rows.py stores the stable id of a row
 TOP = App.Vector(12, 0, 10)                    # on the top face of the part
 
 
