@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.19] - 2027-01-01
+
 ### Added
 
 - `SECURITY.md` says how to report a security problem privately (#131).

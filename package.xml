@@ -2,7 +2,7 @@
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>Blueslate</name>
   <description>Dark and light themes for FreeCAD 26.3: slate panels, blue accent, dark application bar, matching icons, a ribbon, a feature tree and smooth zoom.</description>
-  <version>0.0.18</version>
+  <version>0.0.19</version>
   <date>2027-01-01</date>
   <maintainer email="marcelosb2027@gmail.com">Marcelo Batista</maintainer>
   <license file="LICENSE">LGPL-2.1-or-later</license>
@@ -18,7 +18,7 @@
       <name>Blueslate Dark</name>
       <type>Theme</type>
       <description>Slate panels, blue accent, dark 3D view.</description>
-      <version>0.0.18</version>
+      <version>0.0.19</version>
       <freecadmin>26.3.0</freecadmin>
       <tag>dark</tag>
     </preferencepack>
@@ -26,7 +26,7 @@
       <name>Blueslate Light</name>
       <type>Theme</type>
       <description>White panels, blue accent, dark application bar, light gradient 3D view.</description>
-      <version>0.0.18</version>
+      <version>0.0.19</version>
       <freecadmin>26.3.0</freecadmin>
       <tag>light</tag>
     </preferencepack>
