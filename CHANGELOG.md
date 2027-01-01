@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- If renaming, suppressing or hiding features in the feature tree fails, the document stays as it was. It used to keep
+  part of the change, in an undo step that was never closed (#98).
+
 ## [0.0.18] - 2027-01-01
 
 ### Fixed

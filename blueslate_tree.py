@@ -3,6 +3,7 @@
 that uses them, and a rollback bar. It sits in the Model panel in place of FreeCAD's own tree,
 which is only hidden and comes back with one click.
 """
+import contextlib
 import html
 
 import FreeCAD as App
@@ -91,24 +92,30 @@ def split_at_tip(body):
     return items, (later[0] if later else len(items))
 
 
+@contextlib.contextmanager
+def undo_step(doc, name):
+    """Everything inside is one step for undo. An error takes back what was done so far."""
+    doc.openTransaction(name)
+    try:
+        yield
+    except Exception:
+        doc.abortTransaction()
+        raise
+    doc.commitTransaction()
+
+
 def roll_to(body, tip):
     """Make `tip` the last active feature. None rolls back to before the first one."""
     if body.Tip == tip:
         return
-    doc = body.Document
-    doc.openTransaction("Roll back")
-    try:
+    with undo_step(body.Document, "Roll back"):
         for o in body.Group:
             if is_solid_step(o) and o is not tip and o.ViewObject.Visibility:
                 o.ViewObject.Visibility = False
         body.Tip = tip
         if tip:
             tip.ViewObject.Visibility = True
-        doc.recompute()
-        doc.commitTransaction()
-    except Exception:
-        doc.abortTransaction()
-        raise
+        body.Document.recompute()
 
 
 class RowDelegate(QtWidgets.QStyledItemDelegate):
@@ -939,14 +946,11 @@ class FeatureTree(QtWidgets.QWidget):
         """Show or hide all of them as one undo step."""
         doc = self.doc()
         found = [o for o in (doc.getObject(n) for n in names) if o] if doc else []
+        self.schedule()                        # also after an error: the sweep has drawn the eyes already
         if found:
             own = not doc.HasPendingTransaction    # an open tool or sketch has its own step
-            if own:
-                doc.openTransaction("Show features" if show else "Hide features")
-            self.set_shown(found, show)
-            if own:
-                doc.commitTransaction()
-        self.schedule()
+            with undo_step(doc, "Show features" if show else "Hide features") if own else contextlib.nullcontext():
+                self.set_shown(found, show)
 
     def mark_edited(self):
         """Look up what is open for editing. FreeCAD's signal comes before the document knows."""
@@ -974,11 +978,10 @@ class FeatureTree(QtWidgets.QWidget):
         if self.busy or column or not obj:
             return
         text = item.text(0).replace("(-) ", "").replace("⚠ ", "").strip()
+        self.schedule()                        # also after an error: the row shows the new name already
         if text and text != obj.Label:
-            obj.Document.openTransaction("Rename")
-            obj.Label = text
-            obj.Document.commitTransaction()
-        self.schedule()
+            with undo_step(obj.Document, "Rename"):
+                obj.Label = text
 
     @staticmethod
     def command(name, *objects):
@@ -1072,12 +1075,11 @@ class FeatureTree(QtWidgets.QWidget):
     @staticmethod
     def suppress(objects, on):
         doc = objects[0].Document
-        doc.openTransaction("Suppress")
-        for obj in objects:
-            if is_solid_step(obj) and hasattr(obj, "Suppressed"):
-                obj.Suppressed = on
-        doc.recompute()
-        doc.commitTransaction()
+        with undo_step(doc, "Suppress"):
+            for obj in objects:
+                if is_solid_step(obj) and hasattr(obj, "Suppressed"):
+                    obj.Suppressed = on
+            doc.recompute()
 
 
 class Watcher:
