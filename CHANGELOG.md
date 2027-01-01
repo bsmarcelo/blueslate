@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- The dimensions of a sketch can be read on a part in Blueslate Dark. They are magenta instead of pale purple, blue-violet
+  for reference dimensions, and orange for those from an expression. Apply the theme again to see them (#65).
 - Command search gives the keyboard back. `Escape` empties and leaves it, and after `Escape` or a command, the focus
   returns to where it was, such as the length of a pad (#68).
 - The ribbon and the feature tree keep their look when you apply a preference pack that was saved under one of FreeCAD's
