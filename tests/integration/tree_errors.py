@@ -9,7 +9,7 @@ sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 from harness import *  # noqa: E402, F403
 import blueslate_panels  # noqa: E402
 import blueslate_reorder  # noqa: E402
-import blueslate_tree  # noqa: E402
+import blueslate_tree_outline as outline  # noqa: E402
 
 
 def report():
@@ -49,12 +49,12 @@ def main():
 
     # an object that is gone, and one that has nothing to show
     box = doc.addObject("Part::Box", "Box")
-    check(blueslate_tree.is_a(box, "Part::Box") and blueslate_tree.claimed(box) == [], "The box is no box")
+    check(outline.is_a(box, "Part::Box") and outline.claimed(box) == [], "The box is no box")
     doc.removeObject("Box")
-    check(not blueslate_tree.is_a(box, "Part::Box") and blueslate_tree.claimed(box) == [], "A deleted box is a box")
+    check(not outline.is_a(box, "Part::Box") and outline.claimed(box) == [], "A deleted box is a box")
     bare = doc.addObject("App::GeoFeature", "Bare")
     check(bare.ViewObject is None, "The bare object is no example any more")
-    check(blueslate_tree.claimed(bare) == [], "A bare object has children")
+    check(outline.claimed(bare) == [], "A bare object has children")
     doc.removeObject("Bare")
 
     # names of faces and edges that a shape doesn't have
