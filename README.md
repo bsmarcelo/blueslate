@@ -28,6 +28,9 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 Each feature can be changed or switched off in **View > Blueslate > Settings**. The ribbon and the feature tree also
 have a switch in View > Blueslate, and `Ctrl+K` finds the others.
 
+Blueslate is in English and Brazilian Portuguese, and follows FreeCAD's language. You can
+[add another language](https://github.com/bsmarcelo/blueslate/blob/main/CONTRIBUTING.md#translate).
+
 ### Ribbon
 
 Tabs switch workbench, and groups mirror the workbench's own toolbars, shrinking as the window gets narrower.

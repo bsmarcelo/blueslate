@@ -4,14 +4,17 @@
 The original toolbars are never hidden or edited, only squeezed to zero size, so FreeCAD keeps
 controlling which ones apply (for example while a sketch is open) and turning this off is lossless.
 """
+import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
+import blueslate_text
 from blueslate_logic import fit_groups, group_title, two_lines
 from blueslate_window import overlays
 
 Qt = QtCore.Qt
+translate = App.Qt.translate
 QUICK = ("File", "Edit", "Clipboard")          # small buttons left of the tabs
 IGNORED = ("Workbench", "Help")                # replaced by the tabs, or already in the menu
 LAST = ("View", "Individual Views", "Structure", "Macro")
@@ -41,6 +44,14 @@ def toolbar_size():
 
 def clean(text):
     return text.replace("&", "").rstrip(".… ").strip()
+
+
+def command_title(name):
+    """What FreeCAD calls a command in its menus, in the user's language."""
+    actions = Gui.Command.get(name).getAction()
+    # A list of files or windows can have a single entry, whose text isn't the name of the command
+    text = actions[0].text() if len(actions) == 1 and name not in NOT_LISTED else blueslate_text.of_command(name)
+    return clean(text)
 
 
 def workbenches():
@@ -396,7 +407,7 @@ class CommandSearch(QtWidgets.QLineEdit):
         super().__init__(parent)
         self.setObjectName("RibbonSearch")
         self.before = self.held = self.chosen = None    # the last focus, the key that is down, and what it picked
-        self.setPlaceholderText("Search commands  Ctrl+K")
+        self.name_texts()
         self.setClearButtonEnabled(True)
         self.setFixedWidth(220)
         self.model = QtGui.QStandardItemModel(self)
@@ -413,6 +424,14 @@ class CommandSearch(QtWidgets.QLineEdit):
         self.textEdited.connect(self.explain)  # comes before Qt opens the list
         c.popup().installEventFilter(self)
         QtWidgets.QApplication.instance().focusChanged.connect(self.remember)
+
+    def name_texts(self):
+        self.setPlaceholderText(translate("Blueslate", "Search commands  {key}").format(key="Ctrl+K"))
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.LanguageChange:
+            self.name_texts()
 
     def remember(self, old, new):
         if new is self and old:                # none when the whole window gets the focus back
@@ -468,7 +487,7 @@ class CommandSearch(QtWidgets.QLineEdit):
         rows, groups, listed = [], [], set()   # each row: (order in the list, text, key, enabled)
         for key, wb in Gui.listWorkbenches().items():
             if key != "NoneWorkbench":
-                text = "Open workbench: " + getattr(wb, "MenuText", key)
+                text = translate("Blueslate", "Open workbench: {name}").format(name=getattr(wb, "MenuText", key))
                 rows.append(((text.lower(), 0), text, "wb:" + key, True))
         for name in Gui.listCommands():
             try:
@@ -476,7 +495,7 @@ class CommandSearch(QtWidgets.QLineEdit):
                 # Read the state FreeCAD already keeps on the action. Calling isActive() on every
                 # command crashes FreeCAD 26.3.
                 actions = cmd.getAction()
-                text = clean(cmd.getInfo()["menuText"])
+                text = command_title(name)
                 source = f"   ({name.split('_')[0]})"
                 if text and len(actions) > 1:
                     groups.append((name, text, source, actions))
@@ -502,7 +521,7 @@ class CommandSearch(QtWidgets.QLineEdit):
             item.setData(text, MATCHED)
             item.setEnabled(bool(active))
             self.model.appendRow(item)
-        self.note = QtGui.QStandardItem("No match in the workbenches opened so far")
+        self.note = QtGui.QStandardItem(translate("Blueslate", "No match in the workbenches opened so far"))
         self.note.setEnabled(False)
         # the grey of "More" beside it, because the grey of a disabled command is too faint to read a sentence in
         more = self.parent().findChild(QtWidgets.QToolButton, "RibbonMore")
@@ -605,7 +624,7 @@ class Ribbon(QtCore.QObject):
         self.set_document_tabs(QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North)
 
     def build(self):
-        self.bar = QtWidgets.QToolBar("Ribbon", self.mw)
+        self.bar = QtWidgets.QToolBar(translate("Blueslate", "Ribbon"), self.mw)
         self.bar.setObjectName("BlueslateRibbon")
         self.bar.setMovable(False)
         self.bar.setContextMenuPolicy(Qt.PreventContextMenu)
@@ -630,10 +649,9 @@ class Ribbon(QtCore.QObject):
         self.tabs.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
         self.tabs.tabBarClicked.connect(self.open_tab)
         top.addWidget(self.tabs)
-        more = QtWidgets.QToolButton(body)
+        more = self.more = QtWidgets.QToolButton(body)
         more.setObjectName("RibbonMore")
-        more.setText("More")
-        more.setToolTip("All workbenches")
+        self.name_texts()
         more.setAutoRaise(True)
         more.setPopupMode(QtWidgets.QToolButton.InstantPopup)
         self.more_menu = QtWidgets.QMenu(more)
@@ -656,6 +674,10 @@ class Ribbon(QtCore.QObject):
         self.bar.show()
         self.mw.installEventFilter(self)
         self.place_document_tabs()
+
+    def name_texts(self):
+        self.more.setText(translate("Blueslate", "More"))
+        self.more.setToolTip(translate("Blueslate", "All workbenches"))
 
     def place_bar(self):
         """Give the ribbon a row of its own, before FreeCAD's first toolbar."""
@@ -722,6 +744,9 @@ class Ribbon(QtCore.QObject):
                 self.row_timer.start()
             elif event.type() == QtCore.QEvent.Resize and self.drop.isVisible():
                 self.drop.place()
+            elif event.type() == QtCore.QEvent.LanguageChange:
+                self.name_texts()
+                self.timer.start()             # FreeCAD names its toolbars again right after this
             return False
         if event.type() in (QtCore.QEvent.ShowToParent, QtCore.QEvent.HideToParent,
                             QtCore.QEvent.ActionAdded, QtCore.QEvent.ActionRemoved):
@@ -796,7 +821,8 @@ class Ribbon(QtCore.QObject):
     def specs(self, shown, workbench):
         """(title, entries) of each group, from left to right."""
         order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
-        found = [(group_title(key, shown[key].windowTitle(), workbench), self.entries(shown[key])) for key in order]
+        found = [(group_title(key, shown[key].windowTitle(), workbench, blueslate_text.group_name),
+                  self.entries(shown[key])) for key in order]
         return [(title, entries) for title, entries in found if entries]
 
     def fit_drop(self):

@@ -9,6 +9,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
+import blueslate_text
 import blueslate_ribbon
 from blueslate_ribbon import CommandButton, sizes
 
@@ -39,8 +40,8 @@ def action_for(name, parent):
         return actions[0]
     # FreeCAD makes the action when a workbench first shows the command. Until then, run it by name.
     info = command.getInfo()
-    action = QtGui.QAction(Gui.getIcon(info["pixmap"] or name), info["menuText"], parent)
-    action.setToolTip(info["toolTip"])
+    action = QtGui.QAction(Gui.getIcon(info["pixmap"] or name), blueslate_text.of_command(name), parent)
+    action.setToolTip(blueslate_text.of_command(name, "toolTip"))
     action.setEnabled(App.ActiveDocument is not None)
     action.triggered.connect(lambda *_: Gui.runCommand(name))
     return action

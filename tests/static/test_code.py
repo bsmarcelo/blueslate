@@ -26,7 +26,7 @@ class Python(unittest.TestCase):
 
 class Markup(unittest.TestCase):
     def test_well_formed(self):
-        found = files(".xml", ".cfg", ".svg")
+        found = files(".xml", ".cfg", ".svg", ".ts")
         self.assertGreater(len(found), 2000)
         bad = []
         for path in found:

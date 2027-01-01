@@ -11,6 +11,7 @@ from blueslate_tree_outline import claimed, is_a, is_shown, is_solid_step, origi
 from blueslate_tree_rows import KIND, NAME
 
 Qt = QtCore.Qt
+translate = App.Qt.translate
 
 
 @contextlib.contextmanager
@@ -29,7 +30,7 @@ def roll_to(body, tip):
     """Make `tip` the last active feature. None rolls back to before the first one."""
     if body.Tip == tip:
         return
-    with undo_step(body.Document, "Roll back"):
+    with undo_step(body.Document, translate("Blueslate", "Roll back")):
         for o in body.Group:
             if is_solid_step(o) and o is not tip and o.ViewObject.Visibility:
                 o.ViewObject.Visibility = False
@@ -57,7 +58,7 @@ def set_shown(objects, show):
 
 def suppress(objects, on):
     doc = objects[0].Document
-    with undo_step(doc, "Suppress"):
+    with undo_step(doc, translate("Blueslate", "Suppress")):
         for obj in objects:
             if is_solid_step(obj) and hasattr(obj, "Suppressed"):
                 obj.Suppressed = on
@@ -100,7 +101,8 @@ class Actions(QtCore.QObject):
         self.panel.schedule()                  # also after an error: the sweep has drawn the eyes already
         if found:
             own = not doc.HasPendingTransaction    # an open tool or sketch has its own step
-            with undo_step(doc, "Show features" if show else "Hide features") if own else contextlib.nullcontext():
+            name = translate("Blueslate", "Show features") if show else translate("Blueslate", "Hide features")
+            with undo_step(doc, name) if own else contextlib.nullcontext():
                 set_shown(found, show)
 
     def edit(self, item, column=0):
@@ -124,7 +126,7 @@ class Actions(QtCore.QObject):
         text = item.text(0).strip()            # from the editor, which shows the label without marks
         self.panel.touch(obj, "Label")         # also after an error: the row shows the new name already
         if text and text != obj.Label:
-            with undo_step(obj.Document, "Rename"):
+            with undo_step(obj.Document, translate("Blueslate", "Rename")):
                 obj.Label = text
 
     def chosen(self, item):
@@ -150,8 +152,9 @@ class Actions(QtCore.QObject):
             self.panel.moving = False
         self.panel.schedule()
         if reason:
-            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, "Feature not moved",
-                                        f"{feature.Label} stays where it was.\n\n{reason}",
+            text = translate("Blueslate", "{feature} stays where it was.").format(feature=feature.Label)
+            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, translate("Blueslate", "Feature not moved"),
+                                        f"{text}\n\n{reason}",
                                         QtWidgets.QMessageBox.Ok, Gui.getMainWindow())
             box.setObjectName("ReorderMessage")
             box.setTextFormat(Qt.PlainText)    # names can look like HTML
@@ -170,22 +173,24 @@ class Actions(QtCore.QObject):
         def add(text, run):
             return m.addAction(text, lambda: run() if obj.Document is self.panel.doc() else None)
         if kind == "material":
-            add("Edit Material", lambda: command("Std_SetMaterial", obj))
+            add(translate("Blueslate", "Edit Material"), lambda: command("Std_SetMaterial", obj))
         else:
             sketch = next((c for c in claimed(obj) if is_a(c, "Sketcher::SketchObject")), None)
             if kind == "plane":
-                add("New Sketch", lambda: command("PartDesign_NewSketch", obj))
+                add(translate("Blueslate", "New Sketch"), lambda: command("PartDesign_NewSketch", obj))
             elif kind == "body":
-                add("Activate Body", lambda: self.edit(item))
+                add(translate("Blueslate", "Activate Body"), lambda: self.edit(item))
             else:
                 is_sketch = is_a(obj, "Sketcher::SketchObject")
-                add("Edit Sketch" if is_sketch else "Edit Feature", lambda: self.edit(item))
+                add(translate("Blueslate", "Edit Sketch") if is_sketch else translate("Blueslate", "Edit Feature"),
+                    lambda: self.edit(item))
             if sketch and kind == "step":
-                add("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
+                add(translate("Blueslate", "Edit Sketch"), lambda: sketch.ViewObject.doubleClicked())
             m.addSeparator()
-            add("Hide" if is_shown(obj) else "Show", lambda: set_shown(chosen, not is_shown(obj)))
+            add(translate("Blueslate", "Hide") if is_shown(obj) else translate("Blueslate", "Show"),
+                lambda: set_shown(chosen, not is_shown(obj)))
             if hasattr(obj, "Suppressed") and kind == "step":
-                add("Unsuppress" if obj.Suppressed else "Suppress",
+                add(translate("Blueslate", "Unsuppress") if obj.Suppressed else translate("Blueslate", "Suppress"),
                     lambda: suppress(chosen, not obj.Suppressed))
             if kind == "step":
                 body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
@@ -193,19 +198,19 @@ class Actions(QtCore.QObject):
                     busy = bool(Gui.Control.activeDialog())
                     steps = [o for o in body.Group if is_solid_step(o)]
                     m.addSeparator()
-                    a = add("Roll to Here", lambda: roll_to(body, obj))
+                    a = add(translate("Blueslate", "Roll to Here"), lambda: roll_to(body, obj))
                     a.setEnabled(body.Tip != obj and not busy)
-                    a = add("Roll to End", lambda: roll_to(body, steps[-1]))
+                    a = add(translate("Blueslate", "Roll to End"), lambda: roll_to(body, steps[-1]))
                     a.setEnabled(body.Tip != steps[-1] and not busy)
             m.addSeparator()
-            add("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
-            add("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
+            add(translate("Blueslate", "Zoom to Selection"), lambda: Gui.runCommand("Std_ViewFitSelection"))
+            add(translate("Blueslate", "Normal To"), lambda: Gui.runCommand("Std_AlignToSelection"))
             if kind != "plane":
-                add("Appearance", lambda: command("Std_SetAppearance", *chosen))
+                add(translate("Blueslate", "Appearance"), lambda: command("Std_SetAppearance", *chosen))
                 m.addSeparator()
                 if item.flags() & Qt.ItemIsEditable:
-                    add("Rename", lambda: self.panel.tree.editItem(item, 0))
-                add("Delete", lambda: Gui.runCommand("Std_Delete"))
+                    add(translate("Blueslate", "Rename"), lambda: self.panel.tree.editItem(item, 0))
+                add(translate("Blueslate", "Delete"), lambda: Gui.runCommand("Std_Delete"))
         m.popup(self.panel.tree.viewport().mapToGlobal(pos))
         m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
         self.open_menu = m

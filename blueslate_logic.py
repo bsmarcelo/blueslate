@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Blueslate's decisions and calculations that need neither FreeCAD nor Qt, so that tests can import them directly."""
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import NamedTuple
 
 LOW, FLAT, STEP = 600, 460, 40                 # window heights for one row and for only the tabs, and the gap
@@ -61,13 +61,17 @@ def short_name(name: str, workbench: str) -> str:
     return name.removesuffix(" Features")
 
 
-def group_title(name: str, title: str, workbench: str) -> str:
+def group_title(name: str, title: str, workbench: str, translated: Callable[[str], str] = str) -> str:
     """What a group of the ribbon is called. `name` is the toolbar's English name, and `title` what FreeCAD shows.
+    `translated` gives Blueslate's own translation of a short name, or the same text if there is none.
 
     Only the English name is known well enough to take words out of it. A translated title just loses the workbench in
     front, which the tab shows already.
     """
-    return short_name(name, workbench) if title == name else title.removeprefix(workbench + " ")
+    short = short_name(name, workbench)
+    if title == name or translated(short) != short:
+        return translated(short)
+    return title.removeprefix(workbench + " ")
 
 
 def fit_groups(widths: Sequence[Sequence[int]], room: int, give_back: bool) -> list[int]:

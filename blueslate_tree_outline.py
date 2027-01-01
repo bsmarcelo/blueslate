@@ -2,7 +2,14 @@
 """What the feature tree shows of a document, read without making any row."""
 import collections
 
-PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
+import FreeCAD as App
+
+translate = App.Qt.translate
+QT_TRANSLATE_NOOP = App.Qt.QT_TRANSLATE_NOOP
+PLANES = (("XZ_Plane", QT_TRANSLATE_NOOP("Blueslate", "Front Plane")),
+          ("XY_Plane", QT_TRANSLATE_NOOP("Blueslate", "Top Plane")),
+          ("YZ_Plane", QT_TRANSLATE_NOOP("Blueslate", "Right Plane")),
+          ("Origin", QT_TRANSLATE_NOOP("Blueslate", "Origin")))
 BRANCHES = "step", "object", "body"            # the kinds of rows that can have rows below them
 
 
@@ -105,7 +112,7 @@ class Outline:
     def line(self, obj, kind="object", dim=False, text=None):
         """`text` replaces the label, and such a row can't be renamed."""
         failed = "Invalid" in obj.State or "Error" in obj.State
-        text = text or ("Mates" if is_a(obj, "Assembly::JointGroup") else None)
+        text = text or (translate("Blueslate", "Mates") if is_a(obj, "Assembly::JointGroup") else None)
         text = text or ("(-) " if is_loose(obj) else "") + obj.Label   # as SolidWorks marks it
         return Line(obj, kind, "⚠ " + text if failed else text, dim, failed)
 
@@ -117,11 +124,15 @@ class Outline:
 
     def body_lines(self, body):
         material = getattr(getattr(body, "ShapeMaterial", None), "Name", "")
-        text = "Material: " + (material if material and material != "Default" else "not specified")
+        if material and material != "Default":
+            text = translate("Blueslate", "Material: {name}").format(name=material)
+        else:
+            text = translate("Blueslate", "Material: not specified")
         lines = [Line(body, "material", text, False, False)]
         if getattr(body, "Origin", None):
             parts = {getattr(o, "Role", ""): o for o in body.Origin.OriginFeatures}
-            lines += [self.line(parts[role], "plane", text=text) for role, text in PLANES if role in parts]
+            lines += [self.line(parts[role], "plane", text=translate("Blueslate", name))
+                      for role, name in PLANES if role in parts]
         items, active = split_at_tip(body)
         nested = {c.Name for o in items for c in self.claimed(o)}
         bar = Line(body, "bar", "", False, False)

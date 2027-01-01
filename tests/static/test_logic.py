@@ -108,6 +108,16 @@ class Titles(unittest.TestCase):
             with self.subTest(title=title, workbench=workbench):
                 self.assertEqual(group_title(name, title, workbench), wanted)
 
+    def test_short_translation(self):
+        short = {"Pages": "Páginas", "Helper": "Auxiliares"}
+        for name, title, workbench, wanted in (
+                ("TechDraw Pages", "Páginas TechDraw", "TechDraw", "Páginas"),
+                ("Part Design Helper Features", "Part Design Helper Features", "Part Design", "Auxiliares"),
+                ("TechDraw Views", "Vistas TechDraw", "TechDraw", "Vistas TechDraw"),
+                ("Mesh Tools", "Mesh Tools", "Mesh", "Tools")):
+            with self.subTest(title=title):
+                self.assertEqual(group_title(name, title, workbench, lambda s: short.get(s, s)), wanted)
+
 
 class Module(unittest.TestCase):
     def test_needs_no_freecad(self):

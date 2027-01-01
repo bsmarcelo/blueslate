@@ -13,6 +13,7 @@ import FreeCADGui as Gui
 
 import blueslate_prefs as prefs
 
+translate = App.Qt.translate
 CLOSE = 1e-4                                   # mm
 CUTS = ("PartDesign::Pocket", "PartDesign::Groove", "PartDesign::Hole")
 
@@ -88,7 +89,7 @@ def needed_solids(obj, body):
             if o in steps and o is not obj:
                 found.setdefault(o, user)
             elif o is body and user is not obj:
-                raise Refused(f"{user.Label} uses the whole body.")
+                raise Refused(translate("Blueslate", "{feature} uses the whole body.").format(feature=user.Label))
             elif o not in seen:
                 seen.add(o)
                 todo.append(o)
@@ -192,7 +193,7 @@ def dress_up_names(feature):
 def blocked():
     """Why nothing can be moved now, or None."""
     if Gui.Control.activeDialog() or Gui.ActiveDocument and Gui.ActiveDocument.getInEdit():
-        return "Close the open tool or sketch first."
+        return translate("Blueslate", "Close the open tool or sketch first.")
     return None
 
 
@@ -232,38 +233,49 @@ class Check:
             behind.append((o, lost))
             for need, user in self.needs(o).items():
                 if need in lost:
-                    through = "" if user is o else f" through {user.Label}"
-                    raise Refused(f"{o.Label} needs {need.Label}{through}, so it can't come before it.")
+                    if user is o:
+                        text = translate("Blueslate", "{feature} needs {other}, so it can't come before it.")
+                    else:
+                        text = translate("Blueslate", "{feature} needs {other} through {user}, so it can't come before "
+                                                      "it.")
+                    raise Refused(text.format(feature=o.Label, other=need.Label, user=user.Label))
             yield
         for o, lost in behind:
             for name in dress_up_names(o) if is_dress_up(o) else []:
                 yield from self.look_for(o, name, old)
                 source = self.sources[o, name]
                 if not source:
-                    raise Refused(f"It isn't clear where {o.Label} gets its {name} from.")
+                    text = translate("Blueslate", "It isn't clear where {feature} gets its {name} from.")
+                    raise Refused(text.format(feature=o.Label, name=name))
                 if source in lost:
-                    kind = "a face" if name.startswith("Face") else "an edge"
-                    raise Refused(f"{o.Label} uses {kind} of {source.Label}, so it can't come before it.")
+                    if name.startswith("Face"):
+                        text = translate("Blueslate", "{feature} uses a face of {other}, so it can't come before it.")
+                    else:
+                        text = translate("Blueslate", "{feature} uses an edge of {other}, so it can't come before it.")
+                    raise Refused(text.format(feature=o.Label, other=source.Label))
 
     def orders(self, after):
         """The features as they are, and as they would be. Refuses what no order can change."""
         feature, body, doc = self.feature, self.body, self.feature.Document
         if not body or feature not in solids(body):
-            raise Refused("Only features of a body can be moved.")
+            raise Refused(translate("Blueslate", "Only features of a body can be moved."))
         if feature not in active(body) or after and after not in active(body):
-            raise Refused("Drag the rollback bar below the feature first.")
+            raise Refused(translate("Blueslate", "Drag the rollback bar below the feature first."))
         if not doc.UndoMode or doc.RecomputesFrozen:
-            raise Refused("This needs undo and recomputing to be on.")
+            raise Refused(translate("Blueslate", "This needs undo and recomputing to be on."))
         old, order = solids(body), new_order(body, feature, after)
         if old[0].isDerivedFrom("PartDesign::FeatureBase") and (feature is old[0] or not after):
-            raise Refused(f"{old[0].Label} is what the body starts from, so it stays first.")
+            text = translate("Blueslate", "{feature} is what the body starts from, so it stays first.")
+            raise Refused(text.format(feature=old[0].Label))
         broken = next((o for o in body.Group if not o.isValid()), None)
         if broken:
-            raise Refused(f"{broken.Label} has an error. Repair it first.")
+            text = translate("Blueslate", "{feature} has an error. Repair it first.")
+            raise Refused(text.format(feature=broken.Label))
         first = order[0]
         if is_dress_up(first) or first.isDerivedFrom("PartDesign::Transformed") or first.TypeId in CUTS \
                 or "Subtractive" in first.TypeId or first.isDerivedFrom("PartDesign::Boolean"):
-            raise Refused(f"{first.Label} needs a solid to work on, so it can't be first.")
+            text = translate("Blueslate", "{feature} needs a solid to work on, so it can't be first.")
+            raise Refused(text.format(feature=first.Label))
         return old, order
 
     def needs(self, o):
@@ -323,7 +335,7 @@ def move(feature, after):
     order = new_order(body, feature, after)
     if order == solids(body):
         return None
-    doc.openTransaction(f"Move {feature.Label}")
+    doc.openTransaction(translate("Blueslate", "Move {feature}").format(feature=feature.Label))
     try:
         rearrange(doc, body, feature, after, order)
     except Refused as e:
@@ -332,7 +344,7 @@ def move(feature, after):
     except Exception as e:
         doc.abortTransaction()
         App.Console.PrintError(f"Blueslate: moving {feature.Label} failed: {e}\n")
-        return f"FreeCAD could not move it: {e}"
+        return translate("Blueslate", "FreeCAD could not move it: {error}").format(error=e)
     doc.commitTransaction()
     return None
 
@@ -347,7 +359,7 @@ def rearrange(doc, body, feature, after, order):
 
     insert_behind(body, feature, after)
     if solids(body) != order:
-        raise Refused("FreeCAD put it in another place.")
+        raise Refused(translate("Blueslate", "FreeCAD put it in another place."))
     if body.Tip != order[count - 1]:
         body.Tip = order[count - 1]
     build(doc, order, edges)
@@ -378,14 +390,19 @@ def build(doc, order, edges):
             relink(o, before, edges[o])
         doc.recompute([o])
         if not o.isValid():
-            raise Refused(f"{o.Label} would fail: {o.getStatusString()}")
+            raise Refused(would_fail(o))
     doc.recompute()
+
+
+def would_fail(feature):
+    text = translate("Blueslate", "{feature} would fail: {error}")
+    return text.format(feature=feature.Label, error=feature.getStatusString())
 
 
 def check_valid(worked):
     failed = next((o for o in worked if not o.isValid()), None)
     if failed:
-        raise Refused(f"{failed.Label} would fail: {failed.getStatusString()}")
+        raise Refused(would_fail(failed))
 
 
 def check_references(old_references):
@@ -393,7 +410,8 @@ def check_references(old_references):
         now = [n for t, names in links(o, prop) for n in names if t is target]
         shapes = [element(target, n) for n in now]
         if not any(s and same(old, s) for s in shapes):
-            raise Refused(f"{o.Label} would lose {name} of {target.Label}, or use another one.")
+            text = translate("Blueslate", "{feature} would lose {name} of {other}, or use another one.")
+            raise Refused(text.format(feature=o.Label, name=name, other=target.Label))
 
 
 def check_edges(edges):
@@ -401,13 +419,15 @@ def check_edges(edges):
         new = [element(o.Base[0], n) for n in dress_up_names(o)]
         if not all(any(n and same(old, n) for n in new) for old in olds) \
                 or not all(n and any(same(old, n) for old in olds) for n in new):
-            raise Refused(f"{o.Label} would use another edge or face.")
+            text = translate("Blueslate", "{feature} would use another edge or face.")
+            raise Refused(text.format(feature=o.Label))
 
 
 def check_places(old_places):
     for o, old in old_places.items():
         if not o.Placement.isSame(old, 1e-6):
-            raise Refused(f"{o.Label} would move to another place.")
+            text = translate("Blueslate", "{feature} would move to another place.")
+            raise Refused(text.format(feature=o.Label))
 
 
 def relink(feature, base, edges):
@@ -416,7 +436,8 @@ def relink(feature, base, edges):
     for old in edges:
         found = matching(base.Shape, old)
         if not found:
-            raise Refused(f"{feature.Label} would lose an edge or face that it uses.")
+            text = translate("Blueslate", "{feature} would lose an edge or face that it uses.")
+            raise Refused(text.format(feature=feature.Label))
         names += [n for n in found if n not in names]
     if feature.Base[0] is not base or list(feature.Base[1]) != names:
         feature.Base = (base, names)

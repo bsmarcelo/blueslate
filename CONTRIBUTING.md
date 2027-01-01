@@ -24,6 +24,19 @@ python3 tools/build.py
 
 The first run downloads the FreeCAD files it needs into `.cache/`. Commit your change together with what it generates.
 
+## Translate
+
+Blueslate follows FreeCAD's language. Each language has one file, such as `translations/Blueslate_pt-BR.ts`. Edit it with
+Qt Linguist or a text editor, and keep `{placeholders}` and `%n` as they are. To start a new language, use the code that
+FreeCAD has for it:
+
+```bash
+python3 tools/translations.py --add de
+```
+
+Run the script again when you are done. It makes the `.qm` file that FreeCAD loads, for which it needs Qt's `lrelease`.
+That also comes with `pip install pyside6-essentials`, as `pyside6-lrelease`.
+
 ## Test
 
 ```bash
