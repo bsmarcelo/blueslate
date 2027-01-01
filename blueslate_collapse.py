@@ -15,6 +15,7 @@ from blueslate_panels import busy, overlay_of
 from blueslate_window import VIEWER, docks, find_dock, overlays, splitter_of
 
 Qt = QtCore.Qt
+translate = App.Qt.translate
 AREAS = {"OverlayLeft": Qt.LeftDockWidgetArea, "OverlayRight": Qt.RightDockWidgetArea}
 BUTTON, MARGIN = 34, 8
 
@@ -261,7 +262,8 @@ class Fold(QtCore.QObject):
             x = (min(area.right() + 1, open_panel.left()) if open_panel else area.right() + 1) - MARGIN - BUTTON
         self.button.move(x, area.top() + MARGIN + self.cube_height())
         self.button.setChecked(self.is_open())
-        self.button.setToolTip("Hide panels" if self.is_open() else "Show panels")
+        self.button.setToolTip(translate("Blueslate", "Hide panels") if self.is_open()
+                               else translate("Blueslate", "Show panels"))
         if self.button.isHidden():
             self.button.show()
             if not blueslate_ribbon.dropped():

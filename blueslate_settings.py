@@ -20,7 +20,18 @@ import blueslate_tree
 from blueslate_commands import tick
 
 Qt = QtCore.Qt
-SETS = {"Part": "Part", "Sketch": "Sketch", "Assembly": "Assembly"}
+translate = App.Qt.translate
+QT_TRANSLATE_NOOP = App.Qt.QT_TRANSLATE_NOOP
+SETS = {                                       # {part of the key: what its tab says}
+    "Part": QT_TRANSLATE_NOOP("Blueslate", "Part"),
+    "Sketch": QT_TRANSLATE_NOOP("Blueslate", "Sketch"),
+    "Assembly": QT_TRANSLATE_NOOP("Blueslate", "Assembly"),
+}
+MODES = {                                      # {stored value: what the field says}
+    "Automatic": QT_TRANSLATE_NOOP("Blueslate", "Automatic"),
+    "Always": QT_TRANSLATE_NOOP("Blueslate", "Always"),
+    "Never": QT_TRANSLATE_NOOP("Blueslate", "Never"),
+}
 # The switches among the commands, whose ticks must follow
 COMMANDS = {
     "Ribbon": "ToggleRibbon", "FeatureTree": "ToggleFeatureTree", "ReorderFeatures": "ToggleReorder",
@@ -65,12 +76,12 @@ def users_of(key):
     """What else has this key, or a sequence that starts with it or that it starts with."""
     if key.isEmpty():
         return []
-    used = [("Command search", "Ctrl+K")] if read("Ribbon") else []
+    used = [(translate("Blueslate", "Command search"), "Ctrl+K")] if read("Ribbon") else []
     for name in Gui.listCommands():
         command = Gui.Command.get(name)
         # The box makes way for Snap Lock by itself, but only with the default key
         if command.getShortcut() and not (name == "Draft_Snap_Lock" and portable(key) == prefs.DEFAULTS["ShortcutKey"]):
-            used.append((command.getInfo()["menuText"], command.getShortcut()))
+            used.append((blueslate_ribbon.command_title(name), command.getShortcut()))
     for group in Gui.getMainWindow().findChildren(QtGui.QActionGroup):    # entries that are no commands themselves
         used += [(a.text(), a.shortcut().toString()) for a in group.actions() if not a.shortcut().isEmpty()]
     found = {}
@@ -89,19 +100,28 @@ class Check(QtWidgets.QCheckBox):
 
 
 class Choice(QtWidgets.QComboBox):
-    value = QtWidgets.QComboBox.currentText
-    show_value = QtWidgets.QComboBox.setCurrentText
+    """Shows a text for each value that can be stored. The values stay the same in every language."""
+    value = QtWidgets.QComboBox.currentData
+
+    def __init__(self, texts):
+        super().__init__()
+        for value, text in texts.items():
+            self.addItem(translate("Blueslate", text), value)
+
+    def show_value(self, value):
+        self.setCurrentIndex(self.findData(value))
 
 
 class Slider(QtWidgets.QWidget):
-    def __init__(self, key, unit):
+    def __init__(self, key, text):
+        """`text` has {value} where the number goes."""
         super().__init__()
         self.slider = QtWidgets.QSlider(Qt.Horizontal)
         self.slider.setRange(*prefs.RANGES[key])
         self.slider.setMinimumWidth(180)
         label = QtWidgets.QLabel()
         label.setMinimumWidth(52)
-        self.slider.valueChanged.connect(lambda v: label.setText(f"{v}{unit}"))
+        self.slider.valueChanged.connect(lambda v: label.setText(text.format(value=v)))
         row = QtWidgets.QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.slider)
@@ -124,11 +144,19 @@ class Key(QtWidgets.QWidget):
 
     def warn(self, *_):
         names = users_of(self.edit.keySequence())
-        if len(names) > 3:
-            names[2:] = [f"{len(names) - 2} more"]
-        names = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
-        self.warning.setText(f"⚠ Already used by {names}. Choose another key, or neither will work reliably.")
+        self.warning.setText(self.warning_about(names) if names else "")
         self.warning.setVisible(bool(names))
+
+    @staticmethod
+    def warning_about(names):
+        if len(names) == 1:
+            return translate("Blueslate", "⚠ Already used by {name}. Choose another key, or neither will work "
+                                          "reliably.").format(name=names[0])
+        if len(names) > 3:
+            return translate("Blueslate", "⚠ Already used by {names} and %n more. Choose another key, or neither will "
+                                          "work reliably.", "", len(names) - 2).format(names=", ".join(names[:2]))
+        return translate("Blueslate", "⚠ Already used by {names} and {last}. Choose another key, or neither will work "
+                                      "reliably.").format(names=", ".join(names[:-1]), last=names[-1])
 
     def value(self):
         return portable(self.edit.keySequence())
@@ -146,8 +174,8 @@ class Ordered(QtWidgets.QWidget):
         self.list.setDragDropMode(QtWidgets.QAbstractItemView.InternalMove)
         self.list.setMinimumHeight(150)
         self.buttons = QtWidgets.QVBoxLayout()
-        self.button("Move Up", lambda: self.move_row(-1))
-        self.button("Move Down", lambda: self.move_row(1))
+        self.button(translate("Blueslate", "Move Up"), lambda: self.move_row(-1))
+        self.button(translate("Blueslate", "Move Down"), lambda: self.move_row(1))
         self.grid = QtWidgets.QGridLayout(self)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.addWidget(self.list, 0, 0)
@@ -190,9 +218,10 @@ class Tabs(Ordered):
 
     def show_value(self, text):
         found, chosen = blueslate_ribbon.workbenches(), prefs.split(text)
+        missing = translate("Blueslate", "{name} (not available)")
         self.list.clear()
         for key in chosen:                     # one that isn't there now can come back
-            self.add(key, found.get(key, f"{key} (not available)"), checked=True)
+            self.add(key, found.get(key) or missing.format(name=key), checked=True)
         for key in sorted(set(found) - set(chosen), key=lambda k: found[k].lower()):
             self.add(key, found[key], checked=False)
         self.list.setCurrentRow(0)
@@ -204,9 +233,9 @@ class Commands(Ordered):
 
     def __init__(self):
         super().__init__()
-        self.button("Remove", self.remove)
+        self.button(translate("Blueslate", "Remove"), self.remove)
         self.edit = QtWidgets.QLineEdit()
-        self.edit.setPlaceholderText("Add a command")
+        self.edit.setPlaceholderText(translate("Blueslate", "Add a command"))
         self.edit.setClearButtonEnabled(True)
         self.model = QtGui.QStandardItemModel(self)
         completer = QtWidgets.QCompleter(self.model, self)
@@ -268,7 +297,7 @@ class Commands(Ordered):
 def describe(name):
     """A command as in the ribbon's search. Its name must do while its workbench isn't loaded."""
     command = Gui.Command.get(name)
-    text = blueslate_ribbon.clean(command.getInfo()["menuText"]) if command else ""
+    text = blueslate_ribbon.command_title(name) if command else ""
     group, _, rest = name.partition("_")
     return f"{text or re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', rest or name)}   ({group})"
 
@@ -294,12 +323,12 @@ class Dialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setObjectName("BlueslateSettings")
         self.setAttribute(Qt.WA_DeleteOnClose)
-        self.setWindowTitle("Blueslate Settings")
+        self.setWindowTitle(translate("Blueslate", "Blueslate Settings"))
         self.fields = {}
         pages = QtWidgets.QTabWidget()
-        pages.addTab(self.general(), "General")
-        pages.addTab(self.tabs(), "Workbench Tabs")
-        pages.addTab(self.box(), "Shortcut Box")
+        pages.addTab(self.general(), translate("Blueslate", "General"))
+        pages.addTab(self.tabs(), translate("Blueslate", "Workbench Tabs"))
+        pages.addTab(self.box(), translate("Blueslate", "Shortcut Box"))
         kinds = QtWidgets.QDialogButtonBox
         buttons = kinds(kinds.Ok | kinds.Cancel | kinds.Apply | kinds.RestoreDefaults)
         for b in buttons.buttons():
@@ -308,7 +337,8 @@ class Dialog(QtWidgets.QDialog):
         buttons.rejected.connect(self.reject)
         buttons.button(kinds.Apply).clicked.connect(self.apply)
         buttons.button(kinds.RestoreDefaults).clicked.connect(self.restore)
-        buttons.button(kinds.RestoreDefaults).setToolTip("Fills in every default. OK or Apply saves them.")
+        buttons.button(kinds.RestoreDefaults).setToolTip(
+            translate("Blueslate", "Fills in every default. OK or Apply saves them."))
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(pages)
         layout.addWidget(buttons)
@@ -336,38 +366,44 @@ class Dialog(QtWidgets.QDialog):
             layout.addWidget(box)
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
-        smooth = self.field("ZoomSmooth", Check("Smooth zoom"))
-        duration = self.field("ZoomDuration", Slider("ZoomDuration", " ms"))
+        smooth = self.field("ZoomSmooth", Check(translate("Blueslate", "Smooth zoom")))
+        duration = self.field("ZoomDuration", Slider("ZoomDuration", translate("Blueslate", "{value} ms")))
         smooth.toggled.connect(duration.setEnabled)
-        compact = self.field("CompactMode", Choice(), "A one-row ribbon and narrower floating panels. Automatic: in "
-                             "windows narrower than 1,100 or, for the ribbon, lower than 600 pixels")
-        compact.addItems(blueslate_compact.MODES)
-        group("Interface",
-              self.field("Ribbon", Check("Ribbon"), "Shows the Blueslate ribbon instead of the toolbars"),
-              self.field("FeatureTree", Check("Feature tree"),
-                         "Shows the Blueslate feature tree instead of FreeCAD's own"),
-              self.field("ReorderFeatures", Check("Reorder features by dragging"),
-                         "Lets you drag features to another place in the feature tree"),
-              self.field("SelectionToolbar", Check("Selection toolbar"),
-                         "Shows common commands beside a clicked face, edge, plane or sketch"))
-        group("Panels",
-              self.field("OnePanel", Check("One panel at a time"),
-                         "Shows a tool's Tasks panel in place of the tree, and properties as a tab"),
-              self.field("FitFree", Check("Fit beside panels"),
-                         "Fits and keeps the model in the part of the view that panels leave free"),
-              ("Compact mode", compact),
-              self.field("CollapsePanels", Check("Collapse panels"), "In compact mode, collapses the side panels into "
-                         "a button when they leave less than 600 pixels for the model"))
-        group("Zoom", smooth, ("Duration", duration),
-              ("Drift to centre when zooming out", self.field("ZoomDrift", Slider("ZoomDrift", " %"))))
+        group(translate("Blueslate", "Interface"),
+              self.field("Ribbon", Check(translate("Blueslate", "Ribbon")),
+                         translate("Blueslate", "Shows the Blueslate ribbon instead of the toolbars")),
+              self.field("FeatureTree", Check(translate("Blueslate", "Feature tree")),
+                         translate("Blueslate", "Shows the Blueslate feature tree instead of FreeCAD's own")),
+              self.field("ReorderFeatures", Check(translate("Blueslate", "Reorder features by dragging")),
+                         translate("Blueslate", "Lets you drag features to another place in the feature tree")),
+              self.field("SelectionToolbar", Check(translate("Blueslate", "Selection toolbar")),
+                         translate("Blueslate", "Shows common commands beside a clicked face, edge, plane or sketch")))
+        group(translate("Blueslate", "Panels"),
+              self.field("OnePanel", Check(translate("Blueslate", "One panel at a time")),
+                         translate("Blueslate", "Shows a tool's Tasks panel in place of the tree, and properties as a "
+                                                "tab")),
+              self.field("FitFree", Check(translate("Blueslate", "Fit beside panels")),
+                         translate("Blueslate", "Fits and keeps the model in the part of the view that panels leave "
+                                                "free")),
+              (translate("Blueslate", "Compact mode"),
+               self.field("CompactMode", Choice(MODES),
+                          translate("Blueslate", "A one-row ribbon and narrower floating panels. Automatic: in windows "
+                                                 "narrower than 1,100 or, for the ribbon, lower than 600 pixels"))),
+              self.field("CollapsePanels", Check(translate("Blueslate", "Collapse panels")),
+                         translate("Blueslate", "In compact mode, collapses the side panels into a button when they "
+                                                "leave less than 600 pixels for the model")))
+        group(translate("Blueslate", "Zoom"), smooth,
+              (translate("Blueslate", "Duration"), duration),
+              (translate("Blueslate", "Drift to centre when zooming out"),
+               self.field("ZoomDrift", Slider("ZoomDrift", translate("Blueslate", "{value} %")))))
         layout.addStretch()
         return page
 
     def tabs(self):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
-        layout.addWidget(note("Tick the workbenches to show as tabs, and drag them into order. The workbench in use "
-                              "always has a tab."))
+        layout.addWidget(note(translate("Blueslate", "Tick the workbenches to show as tabs, and drag them into order. "
+                                                     "The workbench in use always has a tab.")))
         layout.addWidget(self.field("Tabs", Tabs()))
         return page
 
@@ -375,16 +411,18 @@ class Dialog(QtWidgets.QDialog):
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
         form = QtWidgets.QFormLayout()
-        form.addRow(self.field("ShortcutBox", Check("Shortcut box"), "Opens common commands at the pointer with a key"))
-        form.addRow("Key", self.field("ShortcutKey", Key(), "Click here and press the new key"))
+        form.addRow(self.field("ShortcutBox", Check(translate("Blueslate", "Shortcut box")),
+                                translate("Blueslate", "Opens common commands at the pointer with a key")))
+        form.addRow(translate("Blueslate", "Key"),
+                    self.field("ShortcutKey", Key(), translate("Blueslate", "Click here and press the new key")))
         layout.addLayout(form)
         sets = QtWidgets.QTabWidget()
         for kind, text in SETS.items():
             commands = self.field("Shortcuts" + kind, Commands())
             commands.fill()
-            sets.addTab(commands, text)
-        layout.addWidget(note(f"Up to {Commands.MOST} commands, in this order. Commands of a workbench can be added "
-                              "once it has been open."))
+            sets.addTab(commands, translate("Blueslate", text))
+        layout.addWidget(note(translate("Blueslate", "Up to %n commands, in this order. Commands of a workbench can be "
+                                                     "added once it has been open.", "", Commands.MOST)))
         layout.addWidget(sets)
         return page
 

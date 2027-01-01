@@ -155,7 +155,7 @@ def menu_of(parent, name):
 
 
 def blueslate_menu():
-    view = menu_of(mw().menuBar(), "View")
+    view = next(a.menu() for a in mw().menuBar().actions() if a.objectName() == "&View")    # the same in any language
     view.aboutToShow.emit()
     menu = menu_of(view, "Blueslate")
     check(menu is not None, "The View menu has no Blueslate submenu")

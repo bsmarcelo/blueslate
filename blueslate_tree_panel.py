@@ -16,6 +16,7 @@ from blueslate_tree_outline import BRANCHES, Outline, is_a, is_loose, is_shown
 from blueslate_tree_rows import FAILED, KEY, KIND, LABEL, NAME, Tree, below, colors
 
 Qt = QtCore.Qt
+translate = App.Qt.translate
 LIMIT = 2000                                   # new rows that Expand All or the filter makes at most
 def find_icon(*names):
     """The first of these that exists. Asking for a missing icon logs a warning, so look first."""
@@ -76,7 +77,6 @@ class FeatureTree(QtWidgets.QWidget):
         col.setContentsMargins(6, 4, 6, 6)
         col.setSpacing(4)
         self.filter = Search(self)
-        self.filter.setPlaceholderText("Filter")
         self.filter.setClearButtonEnabled(True)
         self.filter.textChanged.connect(self.apply_filter)
         self.filter.hide()
@@ -87,23 +87,24 @@ class FeatureTree(QtWidgets.QWidget):
         self.tabs.setObjectName("FeatureTreeTabs")
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
-        self.tabs.addTab("Features")
-        self.tabs.addTab("Properties")
+        self.tabs.addTab("")
+        self.tabs.addTab("")
         self.tabs.setElideMode(Qt.ElideRight)
         self.tabs.setUsesScrollButtons(False)
         self.tabs.hide()
         self.pages = QtWidgets.QStackedWidget(self)
-        self.title = QtWidgets.QLabel("Features", self)
+        self.title = QtWidgets.QLabel(self)
         self.title.setObjectName("FeatureTreeTitle")
-        self.search = self.header_button("Search", "Find a feature by its name", checkable=True)
+        self.search = self.header_button("Search", checkable=True)
         self.search.toggled.connect(self.show_filter)
-        self.more = self.header_button("More", "More")
+        self.more = self.header_button("More")
         self.more.clicked.connect(self.more_menu)
-        self.arrow = self.header_button("Arrow", "Collapse", checkable=True)
+        self.arrow = self.header_button("Arrow", checkable=True)
         self.arrow.toggled.connect(self.fold)
         self.count = QtWidgets.QLabel(self)
         self.count.setObjectName("FeatureTreeCount")
         self.count.hide()
+        self.name_texts()
         self.header = QtWidgets.QWidget(self)
         header = QtWidgets.QHBoxLayout(self.header)
         header.setContentsMargins(0, 0, 0, 0)
@@ -160,10 +161,29 @@ class FeatureTree(QtWidgets.QWidget):
         t.swept.connect(act.show_swept)
 
     # the header ---------------------------------------------------------------
-    def header_button(self, name, tip, checkable=False):
+    def name_texts(self):
+        self.filter.setPlaceholderText(translate("Blueslate", "Filter"))
+        self.tabs.setTabText(0, translate("Blueslate", "Features"))
+        self.tabs.setTabText(1, translate("Blueslate", "Properties"))
+        self.title.setText(translate("Blueslate", "Features"))
+        self.search.setToolTip(translate("Blueslate", "Find a feature by its name"))
+        self.more.setToolTip(translate("Blueslate", "More"))
+        self.name_arrow()
+
+    def name_arrow(self):
+        self.arrow.setToolTip(translate("Blueslate", "Expand") if self.arrow.isChecked()
+                              else translate("Blueslate", "Collapse"))
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.LanguageChange:
+            self.name_texts()
+            self.fit_header()
+            self.schedule()                    # the rows have texts of their own
+
+    def header_button(self, name, checkable=False):
         b = QtWidgets.QToolButton(self)
         b.setObjectName("FeatureTree" + name)
-        b.setToolTip(tip)
         b.setCheckable(checkable)
         b.setAutoRaise(True)
         b.setFocusPolicy(Qt.NoFocus)
@@ -191,7 +211,7 @@ class FeatureTree(QtWidgets.QWidget):
         """Leave only the header."""
         self.pages.setVisible(not on)
         self.outside.setAlignment(self.card, Qt.AlignTop if on else Qt.Alignment())
-        self.arrow.setToolTip("Expand" if on else "Collapse")
+        self.name_arrow()
         self.outside.activate()
         self.let_through()
         area = Gui.getMainWindow().centralWidget()
@@ -224,15 +244,17 @@ class FeatureTree(QtWidgets.QWidget):
     def more_menu(self):
         m = QtWidgets.QMenu(self)
         if self.search.isHidden():
-            m.addAction("Close Search" if self.search.isChecked() else "Search", self.search.toggle)
-            m.addAction("Expand Panel" if self.arrow.isChecked() else "Collapse Panel", self.arrow.toggle)
+            m.addAction(translate("Blueslate", "Close Search") if self.search.isChecked()
+                        else translate("Blueslate", "Search"), self.search.toggle)
+            m.addAction(translate("Blueslate", "Expand Panel") if self.arrow.isChecked()
+                        else translate("Blueslate", "Collapse Panel"), self.arrow.toggle)
             m.addSeparator()
-        m.addAction("Expand All", self.expand_all)
-        m.addAction("Collapse All", self.tree.collapseAll)
+        m.addAction(translate("Blueslate", "Expand All"), self.expand_all)
+        m.addAction(translate("Blueslate", "Collapse All"), self.tree.collapseAll)
         m.addSeparator()
-        a = m.addAction("FreeCAD's Own Tree", lambda: self.unwanted.emit())
-        a.setToolTip("View > Blueslate > Feature Tree brings this one back")
-        m.addAction("Settings…", lambda: Gui.runCommand("Blueslate_Settings"))
+        a = m.addAction(translate("Blueslate", "FreeCAD's Own Tree"), lambda: self.unwanted.emit())
+        a.setToolTip(translate("Blueslate", "View > Blueslate > Feature Tree brings this one back"))
+        m.addAction(translate("Blueslate", "Settings…"), lambda: Gui.runCommand("Blueslate_Settings"))
         m.popup(self.more.mapToGlobal(QtCore.QPoint(0, self.more.height())))
         m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
 
@@ -400,8 +422,12 @@ class FeatureTree(QtWidgets.QWidget):
         """Name in the tooltip of a row what failed below it."""
         if labels:
             item.setData(0, FAILED, labels)
-            more = f" and {len(labels) - 5} more" if len(labels) > 5 else ""
-            text = "Failed inside: " + html.escape(", ".join(labels[:5])) + more
+            names = html.escape(", ".join(labels[:5]))
+            if len(labels) > 5:
+                text = translate("Blueslate", "Failed inside: {names} and %n more", "", len(labels) - 5)
+            else:
+                text = translate("Blueslate", "Failed inside: {names}")
+            text = text.format(names=names)
             item.setToolTip(0, "<br>".join(filter(None, (item.toolTip(0), text))))
 
     def row(self, parent, text, icon, name="", kind="", key="", expanded=False, dim=False):
@@ -426,11 +452,11 @@ class FeatureTree(QtWidgets.QWidget):
         item.setData(0, LABEL, obj.Label)
         tip = [tip_start(obj)]
         if is_loose(obj):
-            tip.append("Not fully constrained")
+            tip.append(translate("Blueslate", "Not fully constrained"))
         if suppressed:
-            tip.append("Suppressed")
+            tip.append(translate("Blueslate", "Suppressed"))
         if dim:
-            tip.append("Rolled back")
+            tip.append(translate("Blueslate", "Rolled back"))
         if line.failed:
             item.setForeground(0, QtGui.QColor(colors()["error"]))
             tip.append(html.escape(obj.getStatusString()))
@@ -450,8 +476,10 @@ class FeatureTree(QtWidgets.QWidget):
         tops = [self.outline.line(o, "body" if is_a(o, "PartDesign::Body") else "object") for o in self.outline.tops]
         bodies = [line for line in tops if line.kind == "body"]
         sheets = [line for line in tops if line.obj.TypeId in ("App::VarSet", "Spreadsheet::Sheet")]
-        for lines, text, icon, key in ((sheets, "Equations", find_icon("VarSet", "Std_VarSet"), "equations"),
-                                       (bodies, f"Solid Bodies ({len(bodies)})", self.folder, "bodies")):
+        equations = translate("Blueslate", "Equations")
+        solids = translate("Blueslate", "Solid Bodies (%n)", "", len(bodies))
+        for lines, text, icon, key in ((sheets, equations, find_icon("VarSet", "Std_VarSet"), "equations"),
+                                       (bodies, solids, self.folder, "bodies")):
             if lines:
                 folder = self.row(root, text, icon, kind="folder", key=key)
                 for line in lines:
@@ -481,7 +509,7 @@ class FeatureTree(QtWidgets.QWidget):
             elif line.kind == "bar":
                 item = self.row(parent, "", None, obj.Name, "bar", key=obj.Name + ":bar")
                 item.setFlags(Qt.ItemIsEnabled)
-                item.setToolTip(0, "Drag to roll the part back or forward")
+                item.setToolTip(0, translate("Blueslate", "Drag to roll the part back or forward"))
             elif line.kind == "plane":
                 self.object_row(parent, line)
             elif line.obj.Name not in above:
@@ -548,7 +576,8 @@ class FeatureTree(QtWidgets.QWidget):
         self.tree.setUpdatesEnabled(False)
         try:
             if not self.grow(items):
-                App.Console.PrintMessage(f"Blueslate: the feature tree makes up to {LIMIT} new rows at once.\n")
+                text = translate("Blueslate", "The feature tree makes up to %n new rows at once.", "", LIMIT)
+                App.Console.PrintMessage(f"Blueslate: {text}\n")
             for item in [*items, *(row for item in items for row in below(item))]:
                 if item.childCount():
                     item.setExpanded(True)
@@ -606,8 +635,9 @@ class FeatureTree(QtWidgets.QWidget):
         if not text and getattr(self, "filtered", False):
             self.schedule()                    # restores what was expanded before
         self.filtered = bool(text)
-        self.count.setText(f"{found}" if self.card.width() < 260 else f"{found} found")
-        self.count.setToolTip(f"{found} found")
+        text_found = translate("Blueslate", "%n found", "", found)
+        self.count.setText(str(found) if self.card.width() < 260 else text_found)
+        self.count.setToolTip(text_found)
         self.count.setVisible(self.search.isChecked() and bool(text))
         if text:
             self.arrow.setChecked(False)

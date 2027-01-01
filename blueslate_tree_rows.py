@@ -11,6 +11,7 @@ import blueslate_reorder
 from blueslate_tree_outline import is_shown
 
 Qt = QtCore.Qt
+translate = App.Qt.translate
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
 FAILED = Qt.UserRole + 3                       # the labels of what failed in the rows below
 LABEL = Qt.UserRole + 4                        # the object's label, without the marks that the tree adds
@@ -51,7 +52,8 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
         if self.edited(index):
             option.state &= ~(QtWidgets.QStyle.State_MouseOver | QtWidgets.QStyle.State_Selected)   # it has its own
             if index.column() == 0:
-                option.text += "  (editing)"   # only drawn, so that renaming and the filter don't see it
+                # only drawn, so that renaming and the filter don't see it
+                option.text = translate("Blueslate", "{feature}  (editing)").format(feature=option.text)
 
     def setEditorData(self, editor, index):
         """Edit the label alone. In the text, nobody could tell a mark of the tree from the same signs in a label."""
@@ -293,9 +295,10 @@ class Tree(QtWidgets.QTreeWidget):
         """Find out in steps why the feature can't go there, and put it into `reasons`. None means that it can."""
         feature, reason = self.find(self.feature.data(0, NAME)), None
         if not feature:
-            reason = "The feature is gone."
+            reason = translate("Blueslate", "The feature is gone.")
         elif any(r.isHidden() for r in below(self.invisibleRootItem())):
-            reason = "Clear the filter first."     # the line would skip the features that it hides
+            # the line would skip the features that it hides
+            reason = translate("Blueslate", "Clear the filter first.")
         else:
             try:
                 self.check = self.check or blueslate_reorder.Check(feature)
@@ -305,7 +308,7 @@ class Tree(QtWidgets.QTreeWidget):
                 reason = str(e)
             except Exception as e:             # not sure that it is safe
                 App.Console.PrintWarning(f"Blueslate: can't check a move of {self.feature.text(0)}: {e}\n")
-                reason = "Blueslate can't tell whether this is safe."
+                reason = translate("Blueslate", "Blueslate can't tell whether this is safe.")
         self.reasons[after] = reason
 
     def place_for(self, pos):

@@ -9,6 +9,10 @@ All notable changes to Blueslate are listed here. The format follows
 ### Added
 
 - `SECURITY.md` says how to report a security problem privately (#131).
+- Blueslate can be translated, and is available in Brazilian Portuguese. It follows FreeCAD's language, also when you
+  change it while FreeCAD runs (#114).
+- The command search, the settings page and the shortcut box show FreeCAD's commands in its language. Their names used to
+  be English (#114).
 
 ### Changed
 

@@ -30,11 +30,13 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_tree_rows.py` | The rows of the tree: how they look, and all dragging |
 | `blueslate_tree_actions.py` | What the tree does to the document, and its menu |
 | `blueslate_tree_panel.py` | The tree's panel: its header, making and filtering the rows, and the Properties tab |
+| `blueslate_text.py` | Loads the translations, and has the short names of the ribbon's groups and FreeCAD's translated names of commands |
 | `blueslate_window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
+| `translations/` | One `.ts` file for each language, which translators edit, and the `.qm` file that FreeCAD loads |
 | `resources/` | The add-on's own icon, named in `package.xml` |
 | `docs/images/` | Screenshots used by the README |
-| `tools/` | `build.py` and `icons.py` generate files, `overrides.qss` is Blueslate's part of the stylesheet, `fetch_freecad.py` gets FreeCAD's sources, `release_notes.py` checks a release |
+| `tools/` | `build.py` and `icons.py` generate files, `overrides.qss` is Blueslate's part of the stylesheet, `fetch_freecad.py` gets FreeCAD's sources, `translations.py` collects the texts, `release_notes.py` checks a release |
 | `tests/` | `static/` needs no FreeCAD, `integration/` runs inside it, `run.py` runs either |
 | `.github/` | Workflows and templates |
 
@@ -42,6 +44,9 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 
 `tools/build.py` writes `Blueslate.qss` and `icons/` in both theme folders. Never edit them by hand; change `tools/` and run
 the build. Everything else is maintained by hand. Commit a change in `tools/` together with what it generates.
+
+`tools/translations.py` brings the `.ts` files up to date with the code and makes the `.qm` files from them. Run it after
+any change to a text, and translate what it reports as missing: the static tests want every language complete.
 
 ## Rules
 
@@ -57,8 +62,21 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
 
+## Texts
+
+- Everything a user reads goes through `translate("Blueslate", "...")`, where it is shown. Texts in a constant are marked
+  with `QT_TRANSLATE_NOOP` and translated when shown, because the language can change while FreeCAD runs.
+- The text is a plain string, never an f-string, or nobody can find it: `translate("Blueslate", "{feature} has an
+  error.").format(feature=...)`. Use whole sentences, because other languages order words differently.
+- For a number, use `%n` and pass it as the fourth argument: `translate("Blueslate", "%n found", "", count)`.
+- A command's texts are marked with its full name as context, as FreeCAD looks them up there.
+- Never store or compare a translated text. Stored values such as "Automatic" stay English.
+- Errors in the Report view stay English, so that they can be searched for and reported.
+- FreeCAD sends `LanguageChange` to widgets. Those that stay open set their texts again in `changeEvent`.
+
 ## Traps already found
 
+- `Command.getInfo()` gives FreeCAD's English texts. Use `command_title` in `blueslate_ribbon.py`.
 - Calling `isActive()` on every command crashes FreeCAD. Read `Command.getAction()[0].isEnabled()` instead.
 - Scroll events sent with `sendEvent` must go to the 3D viewer (`viewport.parentWidget()`). Qt passes only real scrolls
   on from the viewport.

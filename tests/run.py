@@ -33,12 +33,12 @@ MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.p
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
            "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
            "blueslate_collapse.py", "blueslate_prefs.py", "blueslate_commands.py", "blueslate_start.py",
-           "blueslate_window.py", "blueslate_logic.py",
+           "blueslate_window.py", "blueslate_logic.py", "blueslate_text.py",
            "blueslate_tree_outline.py",
            "blueslate_tree_rows.py",
            "blueslate_tree_actions.py",
            "blueslate_tree_panel.py",
-           "Blueslate Dark", "Blueslate Light", "resources")
+           "Blueslate Dark", "Blueslate Light", "resources", "translations")
 
 BROKEN = "broken by tests/run.py"               # the error that a scenario puts into one module
 
@@ -74,6 +74,9 @@ SCENARIOS = [
     scenario("group_names[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("group_names[pt-BR]", layout="docked-combined", language="Portuguese (Brazilian)"),
     scenario("group_names[German]", layout="docked-combined", language="German"),
+    scenario("translated", layout="docked-combined", language="Portuguese (Brazilian)"),
+    scenario("translated[light]", layout="floating-separate", theme="Blueslate Light", width=300,
+             language="Portuguese (Brazilian)"),
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),

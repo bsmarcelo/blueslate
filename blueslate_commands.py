@@ -11,6 +11,9 @@ import FreeCADGui as Gui
 
 import blueslate_prefs as prefs
 
+# It only marks the texts: FreeCAD translates those of a command itself, and looks them up by the command's name
+QT_TRANSLATE_NOOP = App.Qt.QT_TRANSLATE_NOOP
+
 
 def run(module, function):
     """Returns what calls a function of a feature."""
@@ -51,22 +54,34 @@ class CompactMode:
     """A submenu with the three choices."""
 
     def GetResources(self):
-        return {"MenuText": "Compact Mode", "ToolTip": "Narrows the ribbon and the floating panels"}
+        return {"MenuText": QT_TRANSLATE_NOOP("Blueslate_CompactMode", "Compact Mode"),
+                "ToolTip": QT_TRANSLATE_NOOP("Blueslate_CompactMode", "Narrows the ribbon and the floating panels")}
 
     def GetCommands(self):
         return tuple("Blueslate_Compact" + m for m in prefs.CHOICES["CompactMode"])
 
 
 class Choice:
-    TIPS = {"Automatic": "Compact mode in windows narrower than 1,100 or lower than 600 pixels",
-            "Always": "Compact mode in any window",
-            "Never": "No compact mode"}
+    """One of them. Its name is the stored value, and only what it shows is translated."""
+    TEXTS = {
+        "Automatic": (
+            QT_TRANSLATE_NOOP("Blueslate_CompactAutomatic", "Automatic"),
+            QT_TRANSLATE_NOOP("Blueslate_CompactAutomatic",
+                              "Compact mode in windows narrower than 1,100 or lower than 600 pixels")),
+        "Always": (
+            QT_TRANSLATE_NOOP("Blueslate_CompactAlways", "Always"),
+            QT_TRANSLATE_NOOP("Blueslate_CompactAlways", "Compact mode in any window")),
+        "Never": (
+            QT_TRANSLATE_NOOP("Blueslate_CompactNever", "Never"),
+            QT_TRANSLATE_NOOP("Blueslate_CompactNever", "No compact mode")),
+    }
 
     def __init__(self, name):
         self.name = name
 
     def GetResources(self):
-        return {"MenuText": self.name, "ToolTip": self.TIPS[self.name],
+        text, tip = self.TEXTS[self.name]
+        return {"MenuText": text, "ToolTip": tip,
                 "Checkable": prefs.read("CompactMode") == self.name}
 
     def IsActive(self):
@@ -79,7 +94,8 @@ class Choice:
 
 class Settings:
     def GetResources(self):
-        return {"MenuText": "Settings…", "ToolTip": "All settings of the Blueslate interface"}
+        return {"MenuText": QT_TRANSLATE_NOOP("Blueslate_Settings", "Settings…"),
+                "ToolTip": QT_TRANSLATE_NOOP("Blueslate_Settings", "All settings of the Blueslate interface")}
 
     def IsActive(self):
         return prefs.themed()
@@ -90,28 +106,44 @@ class Settings:
 
 COMMANDS = {
     "ToggleRibbon": Toggle(
-        "Ribbon", "Shows the Blueslate ribbon instead of the toolbars", "Ribbon", run("blueslate_ribbon", "update")),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleRibbon", "Ribbon"),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleRibbon", "Shows the Blueslate ribbon instead of the toolbars"),
+        "Ribbon", run("blueslate_ribbon", "update")),
     "ToggleFeatureTree": Toggle(
-        "Feature Tree", "Shows the Blueslate feature tree instead of FreeCAD's own", "FeatureTree",
-        run("blueslate_tree", "changed")),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleFeatureTree", "Feature Tree"),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleFeatureTree", "Shows the Blueslate feature tree instead of FreeCAD's own"),
+        "FeatureTree", run("blueslate_tree", "changed")),
     "ToggleReorder": Toggle(
-        "Reorder by Dragging", "Lets you drag features to another place in the feature tree", "ReorderFeatures"),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleReorder", "Reorder by Dragging"),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleReorder", "Lets you drag features to another place in the feature tree"),
+        "ReorderFeatures"),
     "OnePanel": Toggle(
-        "One Panel at a Time", "Shows a tool's Tasks panel in place of the tree, and properties as a tab", "OnePanel",
-        run("blueslate_panels", "changed")),
+        QT_TRANSLATE_NOOP("Blueslate_OnePanel", "One Panel at a Time"),
+        QT_TRANSLATE_NOOP("Blueslate_OnePanel",
+                          "Shows a tool's Tasks panel in place of the tree, and properties as a tab"),
+        "OnePanel", run("blueslate_panels", "changed")),
     "FitFree": Toggle(
-        "Fit Beside Panels", "Fits and keeps the model in the part of the view that panels leave free", "FitFree"),
+        QT_TRANSLATE_NOOP("Blueslate_FitFree", "Fit Beside Panels"),
+        QT_TRANSLATE_NOOP("Blueslate_FitFree",
+                          "Fits and keeps the model in the part of the view that panels leave free"),
+        "FitFree"),
     "ToggleShortcutBox": Toggle(
-        "Shortcut Box", "Opens common commands at the pointer with a key, Shift+S by default", "ShortcutBox",
-        run("blueslate_shortcuts", "update")),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleShortcutBox", "Shortcut Box"),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleShortcutBox",
+                          "Opens common commands at the pointer with a key, Shift+S by default"),
+        "ShortcutBox", run("blueslate_shortcuts", "update")),
     **{"Compact" + name: Choice(name) for name in prefs.CHOICES["CompactMode"]},
     "CompactMode": CompactMode(),              # after its members
     "CollapsePanels": Toggle(
-        "Collapse Panels", "In compact mode, collapses side panels into a button when they leave too little room",
+        QT_TRANSLATE_NOOP("Blueslate_CollapsePanels", "Collapse Panels"),
+        QT_TRANSLATE_NOOP("Blueslate_CollapsePanels",
+                          "In compact mode, collapses side panels into a button when they leave too little room"),
         "CollapsePanels", run("blueslate_compact", "changed")),
     "ToggleSelectionToolbar": Toggle(
-        "Selection Toolbar", "Shows common commands beside a clicked face, edge, plane or sketch", "SelectionToolbar",
-        run("blueslate_selection", "update")),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleSelectionToolbar", "Selection Toolbar"),
+        QT_TRANSLATE_NOOP("Blueslate_ToggleSelectionToolbar",
+                          "Shows common commands beside a clicked face, edge, plane or sketch"),
+        "SelectionToolbar", run("blueslate_selection", "update")),
     "Settings": Settings(),
 }
 

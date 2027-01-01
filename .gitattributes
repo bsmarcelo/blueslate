@@ -2,10 +2,13 @@
 *.qss text eol=lf
 *.svg text eol=lf
 *.py text eol=lf
+*.ts text eol=lf
+*.qm binary
 
 # Left out of the release zip: users don't need these
 /tools export-ignore
 /tests export-ignore
+/translations/*.ts export-ignore
 /.github export-ignore
 /AGENTS.md export-ignore
 /CONTRIBUTING.md export-ignore

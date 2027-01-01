@@ -18,6 +18,8 @@ from PySide import QtCore
 
 import blueslate_prefs as prefs
 
+translate = App.Qt.translate
+
 # When update() of each feature runs, in ms after the start and after a change of theme. None is not at all.
 # The panels wait for the feature tree, and compact mode for the ribbon and the panels.
 FEATURES = {
@@ -124,7 +126,8 @@ def keep_stylesheet():
 
 
 def notify():
-    App.Console.PrintNotification("Blueslate", "Restart FreeCAD to switch the icons to the new theme.\n")
+    text = translate("Blueslate", "Restart FreeCAD to switch the icons to the new theme.")
+    App.Console.PrintNotification("Blueslate", text + "\n")
 
 
 class ThemeObserver:
@@ -146,6 +149,9 @@ def refresh_cube():
 
 # the start -------------------------------------------------------------------
 def run():
+    texts = load("blueslate_text")             # first, because FreeCAD translates each command when it is shown
+    if texts:
+        texts.start()
     observer = ThemeObserver()
     prefs.WINDOW.Attach(observer)
     Gui._blueslate_theme_observer = (prefs.WINDOW, observer)  # keep both alive
