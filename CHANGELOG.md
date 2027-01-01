@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- The dimensions of a sketch can be read on a part in Blueslate Dark. They are magenta instead of pale purple, blue-violet
+  for reference dimensions, and orange for those from an expression. Apply the theme again to see them (#65).
 - Command search gives the keyboard back. `Escape` empties and leaves it, and after `Escape` or a command, the focus
   returns to where it was, such as the length of a pad (#68).
 - The ribbon keeps a row of its own after you move one of FreeCAD's toolbars. Toolbars that stay visible, such as
@@ -18,8 +20,7 @@ All notable changes to Blueslate are listed here. The format follows
   anything, or, without a match, to save and close the settings (#70).
 - The feature tree stays as it is when you edit a feature. Rows that a click on the model had unfolded folded up again,
   and rows that you had folded opened again around a selected feature (#66).
-- The dimensions of a sketch can be read on a part in Blueslate Dark. They are magenta instead of pale purple, blue-violet
-  for reference dimensions, and orange for those from an expression. Apply the theme again to see them (#65).
+- A folded row of the feature tree is marked when a feature inside it failed, and its tooltip names the feature (#64).
 
 ## [0.0.15] - 2026-12-30
 
