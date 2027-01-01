@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An entry of the feature tree's menu, such as Rename, failed if the tree was rebuilt while the menu was open (#143).
+- **Edit Sketch** on a feature now says in the Report view when the sketch can't be opened (#143).
+
 ## [0.0.20] - 2027-01-01
 
 This version moves Blueslate's code to another folder. It was tested on Linux only, not on Windows or macOS.
