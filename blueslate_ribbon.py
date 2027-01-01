@@ -784,10 +784,9 @@ class Ribbon(QtCore.QObject):
             entries = self.entries(shown[key])
             if entries:
                 title = shown[key].windowTitle()
-                for word in (name, "Part Design", "Features"):
-                    if word and title.startswith(word):
-                        short = title[len(word):].strip()
-                        title = short or title
+                for word in (name, "Part Design"):    # not in the middle, as in BIM's "3D/BIM Tools"
+                    title = title.removeprefix(word + " ")
+                title = title.removesuffix(" Features")
                 specs.append((title, entries))
         self.place_groups()
         self.groups.fill(specs)

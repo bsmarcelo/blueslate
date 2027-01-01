@@ -33,6 +33,8 @@ All notable changes to Blueslate are listed here. The format follows
 - A folded row of the feature tree is marked when a feature inside it failed, and its tooltip names the feature (#64).
 - In a narrow window the ribbon shows only whole workbench tabs. The one at the edge was cut in the middle of its name,
   beside a torn edge, and the arrows that scroll the tabs could hardly be seen (#73).
+- The ribbon calls a group of BIM "3D/BIM Tools", as FreeCAD does. It said "3D/ Tools", beside another group called
+  "3D Tools" (#74).
 
 ## [0.0.15] - 2026-12-30
 
