@@ -319,9 +319,12 @@ class Panels(QtCore.QObject):
         if stacked or self.mw.tabifiedDockWidgets(tree):
             return                             # FreeCAD already raises the right tab
         hidden = set(filter(None, PARAM.GetString("HiddenPanels", "").split(",")))
+        current = self.mdi.activeSubWindow()   # the tab that must stay, usually the document
         for d in hide:
             if d.isVisible() or d.toggleViewAction().isChecked():
                 hidden.add(d.objectName())
+                if current:
+                    blueslate_tree.keep_focus(d, current.widget())
                 d.hide()
         for d in show:
             if d.objectName() in hidden:

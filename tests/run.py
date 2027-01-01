@@ -116,6 +116,8 @@ SCENARIOS = [
     scenario("fit_panels", layout="floating-combined"),
     scenario("fit_panels[light]", layout="floating-combined", theme="Blueslate Light"),
     *(scenario(f"one_panel[{x}]", layout=x) for x in LAYOUTS),
+    *(scenario(f"document_tab[{x}]", layout=x, theme=theme)
+      for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2)),
     scenario("shortcut_box", layout="floating-combined", workbench="TechDrawWorkbench"),
     scenario("shortcut_box[light]", layout="docked-separate", theme="Blueslate Light",
              workbench="TechDrawWorkbench"),
