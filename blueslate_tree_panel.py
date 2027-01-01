@@ -578,7 +578,7 @@ class FeatureTree(QtWidgets.QWidget):
             if not self.grow(items):
                 text = translate("Blueslate", "The feature tree makes up to %n new rows at once.", "", LIMIT)
                 App.Console.PrintMessage(f"Blueslate: {text}\n")
-            for item in [*items, *(row for item in items for row in below(item))]:
+            for item in [*items, *(row for top in items for row in below(top))]:
                 if item.childCount():
                     item.setExpanded(True)
         finally:

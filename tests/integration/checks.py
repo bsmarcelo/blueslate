@@ -223,7 +223,8 @@ def block(name="Block"):
     body = doc.addObject("PartDesign::Body", "Body")
     c = [App.Vector(x, y, 0) for x, y in ((-30, -20), (30, -20), (30, 20), (-30, 20))]
     pad = body.newObject("PartDesign::Pad", "Pad")
-    pad.Profile, pad.Length = add_sketch(body, "Base", [Part.LineSegment(p, q) for p, q in zip(c, c[1:] + c[:1])]), 10
+    square = [Part.LineSegment(p, q) for p, q in zip(c, c[1:] + c[:1], strict=True)]
+    pad.Profile, pad.Length = add_sketch(body, "Base", square), 10
     doc.recompute()
     for letter, x, radius in (("A", -15, 5), ("B", 15, 7)):
         pocket = body.newObject("PartDesign::Pocket", "Pocket" + letter)
@@ -329,7 +330,7 @@ def dock_settings():
     root = "User parameter:BaseApp/MainWindow/DockWindows"
     found = {}
     for path in (root, root + "/OverlayLeft", root + "/OverlayRight"):
-        for kind, name, value in App.ParamGet(path).GetContents() or []:
+        for _, name, value in App.ParamGet(path).GetContents() or []:
             found[path[len(root):] + "/" + name] = value
     return found
 

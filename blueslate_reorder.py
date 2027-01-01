@@ -384,7 +384,7 @@ def insert_behind(body, feature, after):
 
 def build(doc, order, edges):
     """Recompute one feature after the other, and find the edges of each dress-up again on the one before it."""
-    for before, o in zip([None] + order, order):
+    for before, o in zip([None] + order, order, strict=False):
         if edges.get(o):
             doc.recompute([before])
             relink(o, before, edges[o])

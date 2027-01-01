@@ -83,7 +83,7 @@ def fit_groups(widths: Sequence[Sequence[int]], room: int, give_back: bool) -> l
     levels = [0] * len(widths)
 
     def total() -> int:
-        return sum(w[level] for w, level in zip(widths, levels))
+        return sum(w[level] for w, level in zip(widths, levels, strict=True))
     for level in range(1, max(map(len, widths), default=0)):
         for i in reversed(range(len(levels))):
             if total() <= room:

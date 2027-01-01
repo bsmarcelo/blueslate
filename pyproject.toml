@@ -1,0 +1,17 @@
+# Only for Ruff, which checks the code on every pull request. Blueslate isn't a Python package.
+[tool.ruff]
+required-version = "==0.17.8"                  # also in .github/workflows/checks.yml
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12                            # the highest now. Lower it when that gets simpler
+
+[tool.ruff.lint.per-file-ignores]
+# The scenarios take everything from harness.py, after they have put its folder on the path
+"tests/integration/*.py" = ["E402", "F403", "F405"]
+# One long list of steps. Every other scenario is below the limit
+"tests/integration/tree_documents.py" = ["C901", "E402", "F403", "F405"]

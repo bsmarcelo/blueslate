@@ -205,7 +205,7 @@ class Compact(QtCore.QObject):
 def mark():
     """Tick the current choice."""
     # FreeCAD keeps the actions of a submenu with its parent
-    for m, action in zip(MODES, Gui.Command.get("Blueslate_CompactMode").getAction()):
+    for m, action in zip(MODES, Gui.Command.get("Blueslate_CompactMode").getAction(), strict=False):
         action.setChecked(m == mode())
 
 

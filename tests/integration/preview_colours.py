@@ -51,7 +51,7 @@ def drawn(colour):
     image = screen.grabWindow(0, corner.x(), corner.y(), port().width(), port().height()).toImage()
     data = bytes(image.convertToFormat(QtGui.QImage.Format_RGBA8888).constBits())
     wanted = QtGui.QColor(colour).getRgb()[:3]
-    return sum(all(abs(a - b) <= 3 for a, b in zip(data[i:i + 3], wanted)) for i in range(0, len(data), 4))
+    return sum(all(abs(a - b) <= 3 for a, b in zip(data[i:i + 3], wanted, strict=True)) for i in range(0, len(data), 4))
 
 
 def open_tool(doc, name):

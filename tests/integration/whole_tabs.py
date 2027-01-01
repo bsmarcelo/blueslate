@@ -18,7 +18,7 @@ def colours(rect):
 
 
 def difference(one, other):
-    return sum(abs(a - b) for a, b in zip(one, other))
+    return sum(abs(a - b) for a, b in zip(one, other, strict=True))
 
 
 def check_shown(where):

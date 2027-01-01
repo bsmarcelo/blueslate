@@ -200,7 +200,7 @@ def arrange_docked():
     check(all(docks), f"Missing a panel: {names}")
     for d in docks:
         mw().addDockWidget(Qt.LeftDockWidgetArea, d)
-    for above, below in zip(docks, docks[1:]):
+    for above, below in zip(docks, docks[1:], strict=False):
         mw().splitDockWidget(above, below, Qt.Vertical)
     for d in docks[:-1]:
         d.show()
@@ -236,7 +236,7 @@ def new_part():
     doc = new_document()
     body = doc.addObject("PartDesign::Body", "Body")
     corners = [App.Vector(x, y, 0) for x, y in ((-20, -15), (20, -15), (20, 15), (-20, 15))]
-    lines = [Part.LineSegment(a, b) for a, b in zip(corners, corners[1:] + corners[:1])]
+    lines = [Part.LineSegment(a, b) for a, b in zip(corners, corners[1:] + corners[:1], strict=True)]
     joins = [Sketcher.Constraint("Coincident", i, 2, (i + 1) % 4, 1) for i in range(4)]
     base = add_sketch(body, "Sketch", lines, joins)
     pad = body.newObject("PartDesign::Pad", "Pad")

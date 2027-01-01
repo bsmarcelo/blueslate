@@ -105,7 +105,7 @@ def check_button():
     check_collapsed("after a resize while open")
     view().setCamera(before)
     old = camera()
-    moved = max(abs(x - y) for x, y in zip(now["position"], old["position"])) / old["size"]
+    moved = max(abs(x - y) for x, y in zip(now["position"], old["position"], strict=True)) / old["size"]
     check(moved < 0.005 and abs(now["size"] / old["size"] - 1) < 0.005, f"A resize right after a click moved: {moved}")
 
 

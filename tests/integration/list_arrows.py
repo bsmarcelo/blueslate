@@ -32,7 +32,7 @@ def arrow(view, index):
     image = view.viewport().grab(place).toImage()
     back = image.pixelColor(0, 0)
     return {(x, y) for x in range(image.width()) for y in range(image.height())
-            if sum(abs(a - b) for a, b in zip(image.pixelColor(x, y).getRgb(), back.getRgb())) > 90}
+            if sum(abs(a - b) for a, b in zip(image.pixelColor(x, y).getRgb(), back.getRgb(), strict=True)) > 90}
 
 
 def check_arrows(view, where):

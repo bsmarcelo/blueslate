@@ -49,7 +49,7 @@ def main():
     # the eye
     for expected in (not fillet.ViewObject.Visibility, fillet.ViewObject.Visibility):
         click(viewport, row_point(row_of("Fillet"), column=1))
-        wait_until(lambda: fillet.Visibility == expected, "the eye to show or hide")
+        wait_until(lambda expected=expected: fillet.Visibility == expected, "the eye to show or hide")
         wait(300)
 
     # rename

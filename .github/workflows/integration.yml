@@ -1,12 +1,17 @@
 name: Integration tests
 
 on:
+  pull_request:
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * 1"
 
 permissions:
   contents: read
+
+concurrency:                                   # a new push to a pull request ends the run of the one before
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   integration:
@@ -33,7 +38,9 @@ jobs:
           cache-environment: true
       - name: Run the scenarios
         shell: bash -el {0}
-        run: python3 tests/run.py integration --freecad "$(command -v freecad)"
+        env:
+          GROUP: ${{ github.event_name == 'pull_request' && 'smoke' || 'integration' }}
+        run: python3 tests/run.py "$GROUP" --freecad "$(command -v freecad)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

@@ -118,7 +118,7 @@ def main():
             report = compare(out)
     except (BuildError, OSError, subprocess.CalledProcessError) as error:
         sys.exit(f"Build failed: {error}")
-    for label, paths in zip(("missing", "extra", "different"), report):
+    for label, paths in zip(("missing", "extra", "different"), report, strict=True):
         for path in paths:
             print(f"{label}: {path}")
     if any(report):
