@@ -57,11 +57,21 @@ def _blueslate_setup():
             return True
         return False
 
+    def keep_stylesheet():
+        """A preference pack saved under one of FreeCAD's themes brings FreeCAD's stylesheet and leaves the theme on.
+        Blueslate's is the same with the rules for the ribbon and the tree added, so put it back. A stylesheet of the
+        user's own stays."""
+        if window.GetString("Theme", "").startswith("Blueslate ") \
+                and window.GetString("StyleSheet", "") in ("", "FreeCAD.qss"):
+            window.SetString("StyleSheet", "Blueslate.qss")
+
     def notify():
         App.Console.PrintNotification("Blueslate", "Restart FreeCAD to switch the icons to the new theme.\n")
 
     class ThemeObserver:
         def onChange(self, group, name):
+            if name in ("Theme", b"Theme", "StyleSheet", b"StyleSheet"):
+                QtCore.QTimer.singleShot(200, keep_stylesheet)    # a theme sets one after the other
             if name in ("Theme", b"Theme"):
                 if sync():
                     notify()
@@ -80,6 +90,7 @@ def _blueslate_setup():
     Gui._blueslate_theme_observer = (window, observer)  # keep both alive
     if sync():
         notify()
+    keep_stylesheet()
     blueslate_ribbon.register()
     blueslate_tree.register()
     blueslate_reorder.register()

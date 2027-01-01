@@ -64,6 +64,7 @@ SCENARIOS = [
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),
+    scenario("preference_pack", layout="docked-combined", theme=None, phases=2),
     scenario("settings"),
     scenario("settings[light]", theme="Blueslate Light"),
     scenario("settings_key", layout="docked-combined"),
