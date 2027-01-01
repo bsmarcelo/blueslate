@@ -22,7 +22,7 @@ FAILED = Qt.UserRole + 3                       # the labels of what failed in th
 LABEL = Qt.UserRole + 4                        # the object's label, without the marks that the tree adds
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
 BRANCHES = "step", "object", "body"            # the kinds of rows that can have rows below them
-WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
+WATCHED = {"Group", "Tip", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
 LIMIT = 2000                                   # new rows that Expand All or the filter makes at most
 COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552",
@@ -66,6 +66,10 @@ def is_loose(obj):
     return bool(is_a(obj, "Sketcher::SketchObject") and obj.GeometryCount and not obj.FullyConstrained)
 
 
+def tip_start(obj):
+    return f"<b>{html.escape(obj.Label)}</b> ({obj.Name})"
+
+
 def claimed(obj):
     try:
         view = obj.ViewObject                  # some kinds of objects have none
@@ -96,6 +100,7 @@ class Outline:
         self.order = []                        # the objects, each one after those below it
         self.read()
         self.names = {o.Name: o for o in self.holder if o.Document is doc}
+        self.foreign = {o.Name for o in self.holder if o.Document is not doc}    # a row has only the name
 
     def claimed(self, obj):
         if obj not in self.children:           # in another document
@@ -153,6 +158,13 @@ class Outline:
             if o.Name not in nested:
                 lines.append(self.line(o, "step" if is_solid_step(o) else "object", i >= active))
         return lines if bar in lines else [*lines, bar]
+
+    def rename(self, obj):
+        """An object has another label, and nothing else has changed."""
+        for lines in self.lines.values():
+            for i, line in enumerate(lines):
+                if line.obj is obj and line.kind in BRANCHES:
+                    lines[i] = self.line(obj, line.kind, line.dim)
 
     def search(self, text):
         """The objects with a match somewhere below them, and how many things match."""
@@ -630,6 +642,8 @@ class FeatureTree(QtWidgets.QWidget):
         self.busy = False
         self.moving = False                    # a feature is being moved
         self.rebuild_timer = self.once(60, self.rebuild)
+        self.touched = {"Visibility": set(), "Label": set()}    # names of objects whose rows are out of date
+        self.touch_timer = self.once(0, self.touch_up)
         self.select_timer = self.once(30, self.selection_from_freecad)
         self.edit_timer = self.once(30, self.mark_edited)
         t = self.tree
@@ -806,6 +820,41 @@ class FeatureTree(QtWidgets.QWidget):
     def schedule(self):
         self.rebuild_timer.start()
 
+    def touch(self, obj, prop):
+        """The eye or the label of an object has changed, which needs no rebuild. Rebuild when that isn't certain."""
+        name = obj.Name
+        if not self.outline or obj.Document.Name != self.doc_name or name in self.outline.foreign \
+                or prop == "Label" and (self.filter.text() or "Invalid" in obj.State or "Error" in obj.State):
+            return self.schedule()             # a label can change what the filter finds, and failures name it above
+        self.touched[prop].add(name)
+        if prop == "Visibility" and is_a(obj, "App::Origin"):
+            self.touched[prop].update(o.Name for o in obj.OriginFeatures)   # planes only show when their origin does
+        self.touch_timer.start()
+
+    def touch_up(self):
+        """Bring the eyes and labels in `touched` up to date. Several can change at once."""
+        eyes, labels = self.touched["Visibility"], self.touched["Label"]
+        self.touched = {"Visibility": set(), "Label": set()}
+        doc = App.listDocuments().get(self.doc_name)
+        found = {name: doc.getObject(name) for name in eyes | labels} if doc else {}
+        found = {name: obj for name, obj in found.items() if obj}    # without what was deleted since
+        for name in labels & found.keys():
+            self.outline.rename(found[name])
+        with self.quiet():
+            for item in self.items():
+                name, kind = item.data(0, NAME), item.data(0, KIND)
+                if name not in found or kind in ("bar", "material"):
+                    continue
+                obj = found[name]
+                if name in eyes and self.tree.has_eye(item):
+                    item.setIcon(1, self.eyes[0] if is_shown(obj) else self.eyes[1])
+                if name in labels:
+                    if kind != "plane":        # these don't show their labels
+                        item.setText(0, self.outline.line(obj).text)
+                    item.setData(0, LABEL, obj.Label)
+                    _, between, rest = item.toolTip(0).partition("<br>")
+                    item.setToolTip(0, tip_start(obj) + between + rest)
+
     def doc(self):
         """The document that the rows are from, or None once another one is active. Its objects can have the same names,
         and the old rows stay until the next rebuild."""
@@ -877,7 +926,7 @@ class FeatureTree(QtWidgets.QWidget):
         item = self.row(parent, line.text, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, line.kind,
                         expanded=expanded, dim=dim or suppressed)
         item.setData(0, LABEL, obj.Label)
-        tip = [f"<b>{html.escape(obj.Label)}</b> ({obj.Name})"]
+        tip = [tip_start(obj)]
         if is_loose(obj):
             tip.append("Not fully constrained")
         if suppressed:
@@ -1212,7 +1261,7 @@ class FeatureTree(QtWidgets.QWidget):
         if not obj:
             return
         text = item.text(0).strip()            # from the editor, which shows the label without marks
-        self.schedule()                        # also after an error: the row shows the new name already
+        self.touch(obj, "Label")               # also after an error: the row shows the new name already
         if text and text != obj.Label:
             with undo_step(obj.Document, "Rename"):
                 obj.Label = text
@@ -1334,7 +1383,9 @@ class Watcher:
     def slotRedoDocument(self, doc): self.tree.schedule()
 
     def slotChangedObject(self, obj, prop):
-        if prop in WATCHED:
+        if prop in ("Visibility", "Label"):
+            self.tree.touch(obj, prop)
+        elif prop in WATCHED:
             self.tree.schedule()
 
     def addSelection(self, *_): self.tree.select_timer.start()
