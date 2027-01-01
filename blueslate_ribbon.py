@@ -8,7 +8,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
-from blueslate_logic import fit_groups, two_lines
+from blueslate_logic import fit_groups, group_title, two_lines
 from blueslate_window import overlays
 
 Qt = QtCore.Qt
@@ -796,16 +796,8 @@ class Ribbon(QtCore.QObject):
     def specs(self, shown, workbench):
         """(title, entries) of each group, from left to right."""
         order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
-        found = [(self.group_title(shown[key], workbench), self.entries(shown[key])) for key in order]
+        found = [(group_title(key, shown[key].windowTitle(), workbench), self.entries(shown[key])) for key in order]
         return [(title, entries) for title, entries in found if entries]
-
-    @staticmethod
-    def group_title(tb, workbench):
-        """A toolbar's name, without the workbench in front of it."""
-        title = tb.windowTitle()
-        for word in (workbench, "Part Design"):    # not in the middle, as in BIM's "3D/BIM Tools"
-            title = title.removeprefix(word + " ")
-        return title.removesuffix(" Features")
 
     def fit_drop(self):
         """The groups are new, so the drop-down needs another size, and each button has to close it."""

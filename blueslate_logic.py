@@ -54,6 +54,22 @@ def two_lines(text: str) -> str:
     return text[:cut] + "\n" + text[cut + 1:]
 
 
+def short_name(name: str, workbench: str) -> str:
+    """FreeCAD's English name of a toolbar, without the workbench in front of it."""
+    for word in (workbench, "Part Design"):    # not in the middle, as in BIM's "3D/BIM Tools"
+        name = name.removeprefix(word + " ")
+    return name.removesuffix(" Features")
+
+
+def group_title(name: str, title: str, workbench: str) -> str:
+    """What a group of the ribbon is called. `name` is the toolbar's English name, and `title` what FreeCAD shows.
+
+    Only the English name is known well enough to take words out of it. A translated title just loses the workbench in
+    front, which the tab shows already.
+    """
+    return short_name(name, workbench) if title == name else title.removeprefix(workbench + " ")
+
+
 def fit_groups(widths: Sequence[Sequence[int]], room: int, give_back: bool) -> list[int]:
     """The level of each group, of its widths at every level. Level 0 is the largest form, and the last a drop-down.
 

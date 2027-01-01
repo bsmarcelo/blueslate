@@ -4,7 +4,7 @@ import ast
 import unittest
 
 import project
-from blueslate_logic import Rect, Size, fit_groups, reframe, two_lines
+from blueslate_logic import Rect, Size, fit_groups, group_title, reframe, two_lines
 
 VIEW = Size(1000, 800)
 WHOLE = Rect(0, 0, 1000, 800)
@@ -87,6 +87,26 @@ class Labels(unittest.TestCase):
                              ("Extrudefurther", "Extrudefurther"), ("Create Shape Binder", "Create\nShape Binder"),
                              ("Import From a File", "Import\nFrom a File")):
             self.assertEqual(two_lines(text), wanted)
+
+
+class Titles(unittest.TestCase):
+    def test_english(self):
+        for name, workbench, wanted in (("Part Design Helper Features", "Part Design", "Helper"),
+                                        ("Part Design Helper Features", "Assembly", "Helper"),
+                                        ("3D/BIM Tools", "BIM", "3D/BIM Tools"), ("Mesh Tools", "Mesh", "Tools"),
+                                        ("Mesh Tools", "OpenSCAD", "Mesh Tools"), ("Assembly", "Assembly", "Assembly"),
+                                        ("Geometrical Analysis Features", "FEM", "Geometrical Analysis")):
+            with self.subTest(name=name, workbench=workbench):
+                self.assertEqual(group_title(name, name, workbench), wanted)
+
+    def test_translated(self):
+        for name, title, workbench, wanted in (
+                ("TechDraw Pages", "Páginas TechDraw", "TechDraw", "Páginas TechDraw"),
+                ("TechDraw Pages", "TechDraw Seiten", "TechDraw", "Seiten"),
+                ("Other Features", "Autres Features", "FEM", "Autres Features"),
+                ("Part Design Helper Features", "Part Design Hilfen", "Assembly", "Part Design Hilfen")):
+            with self.subTest(title=title, workbench=workbench):
+                self.assertEqual(group_title(name, title, workbench), wanted)
 
 
 class Module(unittest.TestCase):
