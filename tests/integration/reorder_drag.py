@@ -37,6 +37,13 @@ def drag(name, to, below, look=None, drop=True):
         wait(900)
 
 
+def wait_for_tree(body):
+    """The tree catches up shortly after a change, but on a busy computer the move itself can take a second."""
+    def steps():
+        return [r.data(0, NAME) for r in rows() if r.data(0, KIND) == "step"]
+    wait_until(lambda: steps() == order(body), f"the tree to show {order(body)}")
+
+
 def cursor():
     return feature_tree().viewport().cursor().shape()
 
@@ -70,17 +77,18 @@ def main():
         check(not differences(before, snapshot(doc)), "Dragging changed the document")
     drag("PocketB", "PocketA", False, allowed)
     check(order(body) == ["Pad", "PocketB", "PocketA", "Corner", "Rim"], f"Dropped above: {order(body)}")
-    steps = [r.data(0, NAME) for r in rows() if r.data(0, KIND) == "step"]
-    check(steps == order(body), f"The tree shows {steps}")
+    wait_for_tree(body)
     check(cursor() == Qt.ArrowCursor, "The pointer stays a hand")
     doc.undo()
     wait(500)
+    wait_for_tree(body)
     check(not differences(before, snapshot(doc)), f"Undo left {differences(before, snapshot(doc))}")
     drag("PocketA", "Rim", True, lambda: check_refused("Rim", "PocketA"))
     drag("PocketA", "PocketB", True)
     check(order(body) == ["Pad", "PocketB", "PocketA", "Corner", "Rim"], f"Dropped below: {order(body)}")
     doc.undo()
     wait(500)
+    wait_for_tree(body)
 
     # nothing happens: refused, on its own place, or cancelled
     drag("Rim", "Pad", True, lambda: (shot("refused"), check_refused("Rim", "PocketA")))
@@ -126,6 +134,7 @@ def main():
     check(order(body) != START, "The slow move did nothing")
     doc.undo()
     wait(500)
+    wait_for_tree(body)
 
     # the drop finds something that the check before did not
 
@@ -151,6 +160,7 @@ def main():
     check(order(body) == ["Pad", "PocketB", "PocketA", "Corner", "Rim"], f"In a part: {order(body)}")
     doc.undo()
     wait(500)
+    wait_for_tree(body)
     drag("PocketB", "Other", False, lambda: check(feature_tree().target is None
                                                   or feature_tree().target[1] == "Rim", "Leaves its body"), drop=False)
     QTest.keyClick(feature_tree(), Qt.Key_Escape)
