@@ -72,6 +72,8 @@ SCENARIOS = [
     scenario("sketch_label[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("group_names", layout="docked-combined"),
     scenario("group_names[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("group_names[pt-BR]", layout="docked-combined", language="Portuguese (Brazilian)"),
+    scenario("group_names[German]", layout="docked-combined", language="German"),
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),
@@ -211,6 +213,8 @@ def write_profile(profile, case):
         merge(root, ET.parse(ROOT / case.theme / f"{case.theme}.cfg").getroot().find("FCParamGroup"))
     put(root, prefs + "General", "AutoloadModule", case.options.get("workbench", "PartDesignWorkbench"))
     put(root, prefs + "General", "ShowSplasher", False)
+    if "language" in case.options:
+        put(root, prefs + "General", "Language", case.options["language"])
     put(root, prefs + "Mod/BIM", "FirstTime", False)
     put(root, prefs + "Mod/Start", "ShowOnStartup", False)
     put(root, prefs + "Document", "AutoSaveEnabled", False)
