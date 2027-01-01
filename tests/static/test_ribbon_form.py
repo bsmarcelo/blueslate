@@ -1,21 +1,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""How much of the ribbon a window's size leaves. The function needs no FreeCAD, but its module does."""
-import ast
+"""How much of the ribbon a window's size leaves."""
 import unittest
 
-from project import ROOT, read
-
-
-def load():
-    tree = ast.parse(read(ROOT / "blueslate_compact.py"))
-    wanted = [n for n in tree.body if getattr(n, "name", "") == "form" or isinstance(n, ast.Assign)
-              and ast.unparse(n.targets[0]) == "(LOW, FLAT, STEP)"]
-    found = {}
-    exec(compile(ast.Module(wanted, []), "blueslate_compact.py", "exec"), found)
-    return found["form"]
-
-
-form = load()
+import project  # noqa: F401  finds the modules
+from blueslate_logic import form
 
 
 class Form(unittest.TestCase):

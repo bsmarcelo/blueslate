@@ -8,6 +8,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 import blueslate_prefs as prefs
+from blueslate_logic import fit_groups, two_lines
 from blueslate_window import overlays
 
 Qt = QtCore.Qt
@@ -40,15 +41,6 @@ def toolbar_size():
 
 def clean(text):
     return text.replace("&", "").rstrip(".… ").strip()
-
-
-def two_lines(text):
-    """Split a label at the space that gives the narrowest result."""
-    if len(text) <= 10 or " " not in text:
-        return text
-    cuts = [i for i, c in enumerate(text) if c == " "]
-    cut = min(cuts, key=lambda i: max(i, len(text) - i - 1))
-    return text[:cut] + "\n" + text[cut + 1:]
 
 
 def workbenches():
@@ -229,20 +221,8 @@ class Groups(QtWidgets.QWidget):
         self.fit()
 
     def fit(self):
-        levels = [0] * len(self.groups)
-        total = lambda: sum(w[l] for w, l in zip(self.widths, levels))
-        for level in range(1, max(map(len, self.widths), default=0)):
-            for i in reversed(range(len(levels))):
-                if total() <= self.width():
-                    break
-                if self.widths[i][level] < self.widths[i][levels[i]]:
-                    levels[i] = level
-        if _form:                              # a wide group in a drop-down can leave room for others
-            for i, widths in enumerate(self.widths):
-                if total() - widths[levels[i]] + widths[0] <= self.width():
-                    levels[i] = 0
-        for g, l in zip(self.groups, levels):
-            g.set_level(l)
+        for group, level in zip(self.groups, fit_groups(self.widths, self.width(), _form != FULL)):
+            group.set_level(level)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

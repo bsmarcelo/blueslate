@@ -15,13 +15,12 @@ import blueslate_collapse
 import blueslate_panels
 import blueslate_prefs as prefs
 import blueslate_ribbon
+from blueslate_logic import choose, form
 from blueslate_window import docks, overlays
 
 Qt = QtCore.Qt
 MODES = prefs.CHOICES["CompactMode"]
 BELOW, ABOVE = 1100, 1160                      # window widths; the gap keeps it from flickering
-LOW, FLAT, STEP = 600, 460, 40                 # window heights for one row and for only the tabs, and the gap
-ROOM, BACK = 600, 660                          # for the model: panels collapse below, and come back from
 SHARE = 0.45                                   # of the view's width, for all side panels together
 NARROWEST = 210
 SIDES = ("OverlayLeft", "OverlayRight")
@@ -33,30 +32,6 @@ def mode():
 
 def collapse():
     return prefs.read("CollapsePanels")
-
-
-def choose(total, widths, collapsed):
-    """The sides to collapse, of {name: width when open} from left to right.
-
-    total is the width for the model and the panels together, and collapsed what is collapsed now. The widths count
-    as open even then. Otherwise hiding a panel would make room, which shows it, which takes the room again.
-    """
-    found = set(collapsed) & set(widths)
-
-    def room(names):
-        return total - sum(w for n, w in widths.items() if n not in names)
-    while room(found) < ROOM and len(found) < len(widths):
-        found.add(max((n for n in widths if n not in found), key=widths.get))
-    for name in sorted(reversed(widths), key=widths.get):    # the last to go is the first to come back
-        if name in found and room(found - {name}) >= BACK:
-            found.discard(name)
-    return found
-
-
-def form(mode, narrow, height, now):
-    """How much of the ribbon to show: 0 all of it, 1 one row, 2 only the tabs. `now` is what the height gave last."""
-    low = 2 if height < FLAT + (STEP if now == 2 else 0) else 1 if height < LOW + (STEP if now else 0) else 0
-    return low, 0 if mode == "Never" else max(low, int(narrow or mode == "Always"))
 
 
 class Side:

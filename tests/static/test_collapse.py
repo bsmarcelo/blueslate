@@ -1,25 +1,11 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Which side panels compact mode collapses. The function needs no FreeCAD, but its module does."""
-import ast
+"""Which side panels compact mode collapses."""
 import unittest
 
-from project import ROOT, read
+import project  # noqa: F401  finds the modules
+from blueslate_logic import BACK, ROOM, choose
 
 L, R = "OverlayLeft", "OverlayRight"
-
-
-def load():
-    """The decision and its limits, taken out of the module."""
-    tree = ast.parse(read(ROOT / "blueslate_compact.py"))
-    wanted = [n for n in tree.body if getattr(n, "name", "") == "choose" or isinstance(n, ast.Assign)
-              and ast.unparse(n.targets[0]) == "(ROOM, BACK)"]
-    found = {}
-    exec(compile(ast.Module(wanted, []), "blueslate_compact.py", "exec"), found)
-    return found
-
-
-FOUND = load()
-choose, ROOM, BACK = FOUND["choose"], FOUND["ROOM"], FOUND["BACK"]
 
 
 class Collapse(unittest.TestCase):
