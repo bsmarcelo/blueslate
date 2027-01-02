@@ -7,6 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
+from freecad.Blueslate import start as blueslate_start  # noqa: E402
 from checks import tree_height  # noqa: E402
 
 
@@ -28,7 +29,7 @@ def main():
             workbench(name + "Workbench")
         App.saveParameter()                    # the harness ends FreeCAD without closing the window, as in a crash
         window = param("MainWindow")
-        Gui._blueslate_theme_observer[0].Detach(Gui._blueslate_theme_observer[1])
+        param("MainWindow").Detach(blueslate_start.theme_observer)
         window.SetString("Theme", "FreeCAD Light")
         return
     check(theme() == "FreeCAD Light" and not ribbon(), "This is not a stock theme")

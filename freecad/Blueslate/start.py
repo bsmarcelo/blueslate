@@ -13,7 +13,6 @@ import sys
 import traceback
 
 import FreeCAD as App
-import FreeCADGui as Gui
 from PySide import QtCore
 
 from . import prefs
@@ -39,6 +38,7 @@ NOTES = {"panels": ("HiddenPanels",),
 # The add-on's folder can have any name. abspath keeps a symbolic link in Mod as it is.
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 _failed = set()                                # names of modules, each of which is reported once
+theme_observer = None                          # FreeCAD doesn't keep the observer alive by itself
 
 
 # loading ---------------------------------------------------------------------
@@ -148,12 +148,12 @@ def refresh_cube():
 
 # the start -------------------------------------------------------------------
 def run():
+    global theme_observer
     texts = load("text")                       # first, because FreeCAD translates each command when it is shown
     if texts:
         texts.start(ROOT)
-    observer = ThemeObserver()
-    prefs.WINDOW.Attach(observer)
-    Gui._blueslate_theme_observer = (prefs.WINDOW, observer)  # keep both alive
+    theme_observer = ThemeObserver()
+    prefs.WINDOW.Attach(theme_observer)
     if sync_icons():
         notify()
     keep_stylesheet()
