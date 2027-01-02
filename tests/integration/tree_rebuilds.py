@@ -87,14 +87,16 @@ def main():
     check([r.text(0) for r in rows() if r.data(0, NAME) == "Body" and r.data(0, KIND) == "body"] == ["Housing"],
           "The body has its old name")
     panel = blueslate_tree._panel
-    panel.search.setChecked(True)
-    panel.filter.setText("outline")
+    panel.header.search.setChecked(True)
+    panel.header.filter.setText("outline")
     wait(300)
-    check(panel.count.toolTip() == "1 found", f"The filter doesn't know the new label: {panel.count.toolTip()}")
+    check(panel.header.count.toolTip() == "1 found",
+          f"The filter doesn't know the new label: {panel.header.count.toolTip()}")
     doc.getObject("Sketch").Label = "Profile"
     wait(500)
-    check(panel.count.toolTip() == "0 found", f"The filter still finds the old label: {panel.count.toolTip()}")
-    panel.search.setChecked(False)
+    check(panel.header.count.toolTip() == "0 found",
+          f"The filter still finds the old label: {panel.header.count.toolTip()}")
+    panel.header.search.setChecked(False)
     wait(500)
 
     # the label of what failed is also in the tooltips above it

@@ -404,34 +404,6 @@
         <translation>Avançar até o final</translation>
     </message>
     <message>
-        <source>Front Plane</source>
-        <translation>Plano frontal</translation>
-    </message>
-    <message>
-        <source>Top Plane</source>
-        <translation>Plano superior</translation>
-    </message>
-    <message>
-        <source>Right Plane</source>
-        <translation>Plano direito</translation>
-    </message>
-    <message>
-        <source>Origin</source>
-        <translation>Origem</translation>
-    </message>
-    <message>
-        <source>Mates</source>
-        <translation>Posicionamentos</translation>
-    </message>
-    <message>
-        <source>Material: {name}</source>
-        <translation>Material: {name}</translation>
-    </message>
-    <message>
-        <source>Material: not specified</source>
-        <translation>Material: não especificado</translation>
-    </message>
-    <message>
         <source>Filter</source>
         <translation>Filtrar</translation>
     </message>
@@ -470,6 +442,38 @@
     <message>
         <source>Collapse Panel</source>
         <translation>Recolher painel</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation><numerusform>%n encontrado</numerusform><numerusform>%n encontrados</numerusform></translation>
+    </message>
+    <message>
+        <source>Front Plane</source>
+        <translation>Plano frontal</translation>
+    </message>
+    <message>
+        <source>Top Plane</source>
+        <translation>Plano superior</translation>
+    </message>
+    <message>
+        <source>Right Plane</source>
+        <translation>Plano direito</translation>
+    </message>
+    <message>
+        <source>Origin</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <source>Mates</source>
+        <translation>Posicionamentos</translation>
+    </message>
+    <message>
+        <source>Material: {name}</source>
+        <translation>Material: {name}</translation>
+    </message>
+    <message>
+        <source>Material: not specified</source>
+        <translation>Material: não especificado</translation>
     </message>
     <message>
         <source>Expand All</source>
@@ -526,10 +530,6 @@
     <message numerus="yes">
         <source>The feature tree makes up to %n new rows at once.</source>
         <translation><numerusform>A árvore de recursos cria até %n linha nova por vez.</numerusform><numerusform>A árvore de recursos cria até %n linhas novas por vez.</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n found</source>
-        <translation><numerusform>%n encontrado</numerusform><numerusform>%n encontrados</numerusform></translation>
     </message>
     <message>
         <source>{feature}  (editing)</source>

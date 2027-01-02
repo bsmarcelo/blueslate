@@ -110,10 +110,10 @@ def check_tree(body):
         check(wanted in names, f"No {wanted!r} in {names}")
     check("Arraste para retroceder ou avançar a peça" in tooltips(), tooltips())
     check_translated(tree, "Feature tree")
-    tree.filter.setText("plano")
+    tree.header.filter.setText("plano")
     wait(300)
-    check(tree.count.toolTip() == "3 encontrados", tree.count.toolTip())
-    tree.filter.clear()
+    check(tree.header.count.toolTip() == "3 encontrados", tree.header.count.toolTip())
+    tree.header.filter.clear()
     wait(500)
     step = next(o for o in body.Group if o.isDerivedFrom("PartDesign::Pad"))
     tree.act.menu(row_point(row_of(step.Name)))
@@ -172,7 +172,7 @@ def check_language(wanted):
     feature, more, group, menu = wanted
     wait(1500)
     tree = panel()
-    found = (tree.title.text(), ribbon().findChild(QtWidgets.QToolButton, "RibbonMore").text(),
+    found = (tree.header.title.text(), ribbon().findChild(QtWidgets.QToolButton, "RibbonMore").text(),
              shown_groups()[0].title, action("Blueslate_ToggleRibbon").text())
     check(found == (feature, more, group, menu), f"Shown: {found}, not {wanted}")
 
