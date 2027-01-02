@@ -7,7 +7,7 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Later
 
-### 9. Sketch view (S)
+### 1. Sketch view (S)
 
 Look straight at the sketch when it opens, and go back to the earlier view when it closes.
 
@@ -15,9 +15,7 @@ Look straight at the sketch when it opens, and go back to the earlier view when 
 
 ## Project
 
-- **Setup:** build scripts, automated tests, GitHub checks, complete package metadata, and icons that load from a folder with
-  any name.
-- **Add-on catalogue:** submit Blueslate to FreeCAD's catalogue once the setup is done.
+- **Add-on catalogue:** submit Blueslate to FreeCAD's catalogue.
 - **FreeCAD 27.1:** rebuild the stylesheet from the new version and rerun every test before saying it is supported.
 - **Windows, macOS and touchpads:** none has been tested yet. Help is welcome.
 - **Report a crash to FreeCAD:** calling `isActive()` on every command crashes 26.3. Find which command does it first.
