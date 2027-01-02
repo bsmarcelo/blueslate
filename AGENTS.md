@@ -151,7 +151,7 @@ FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather tha
 python3 tests/run.py static          # seconds, no FreeCAD needed
 python3 tools/build.py --check       # the generated files match their sources
 uvx ruff@0.17.8 check                # or pipx run ruff==0.17.8 check
-python3 tests/run.py smoke           # FreeCAD 26.3, about 5 minutes
+python3 tests/run.py smoke           # FreeCAD 26.3, about 7 minutes
 python3 tests/run.py integration     # all scenarios
 ```
 
