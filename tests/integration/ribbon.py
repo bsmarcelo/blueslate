@@ -31,6 +31,12 @@ def main():
     click(body, QtCore.QPoint(body.width() // 2, 12))   # the lower part of a button may open a menu
     wait_until(lambda: App.ActiveDocument.getObjectsByLabel("Body"), "the button to make a body")
 
+    for command in ("PartDesign_Pad", "PartDesign_Pocket"):
+        found = wait_until(lambda c=command: button(c), f"the button of {command}")
+        check(found.objectName() == "RibbonLarge", f"{command} has no large button")
+    pad, pocket = (button(c).mapTo(mw(), QtCore.QPoint()).x() for c in ("PartDesign_Pad", "PartDesign_Pocket"))
+    check(0 < pocket - pad < 100, f"Pocket is not next to Pad: {pad}, {pocket}")
+
     bar = tab_bar()
     index = next(i for i in range(bar.count()) if bar.tabData(i) == "SketcherWorkbench")
     click(bar, bar.tabRect(index).center())

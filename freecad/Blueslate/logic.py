@@ -61,6 +61,16 @@ def short_name(name: str, workbench: str) -> str:
     return name.removesuffix(" Features")
 
 
+def put_behind(items: Iterable, name_of: Callable, moved: str, after: str) -> list:
+    """The items, with the one named `moved` right behind the one named `after`, if both are there."""
+    found = list(items)
+    names = [name_of(i) for i in found]
+    if moved in names and after in names:
+        item = found.pop(names.index(moved))
+        found.insert([name_of(i) for i in found].index(after) + 1, item)
+    return found
+
+
 def group_title(name: str, title: str, workbench: str, translated: Callable[[str], str] = str) -> str:
     """What a group of the ribbon is called. `name` is the toolbar's English name, and `title` what FreeCAD shows.
     `translated` gives Blueslate's own translation of a short name, or the same text if there is none.

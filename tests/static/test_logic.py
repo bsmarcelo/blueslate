@@ -83,6 +83,16 @@ class Groups(unittest.TestCase):
         self.assertEqual(fit_groups(widths, 185, True), [1, 0, 1])
 
 
+class Order(unittest.TestCase):
+    def test_put_behind(self):
+        def moved(items):
+            return "".join(logic.put_behind(items, str, "p", "a"))
+        self.assertEqual(moved("abcpd"), "apbcd")
+        self.assertEqual(moved("pbac"), "bapc")
+        self.assertEqual(moved("abc"), "abc")          # nothing to move
+        self.assertEqual(moved("pbc"), "pbc")          # nowhere to put it
+
+
 class Labels(unittest.TestCase):
     def test_two_lines(self):
         for text, wanted in (("Pad", "Pad"), ("New Sketch", "New Sketch"), ("Linear Pattern", "Linear\nPattern"),
