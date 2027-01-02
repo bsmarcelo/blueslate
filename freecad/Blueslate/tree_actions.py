@@ -8,7 +8,7 @@ from PySide import QtCore, QtWidgets
 
 from . import reorder
 from .tree_outline import claimed, is_a, is_shown, is_solid_step, origin_of
-from .tree_rows import KIND, NAME
+from .tree_rows import KEY, KIND, NAME
 
 Qt = QtCore.Qt
 translate = App.Qt.translate
@@ -133,10 +133,14 @@ class Actions(QtCore.QObject):
         if kind == "material":
             return command("Std_SetMaterial", obj)
         if kind != "plane":
-            try:
-                obj.ViewObject.doubleClicked()
-            except Exception as e:             # any part of FreeCAD or an add-on can run here
-                App.Console.PrintError(f"Blueslate: {obj.Label} could not be opened: {type(e).__name__}: {e}\n")
+            self.open(obj)
+
+    def open(self, obj):
+        """Open an object for editing, as a double click does."""
+        try:
+            obj.ViewObject.doubleClicked()
+        except Exception as e:                 # any part of FreeCAD or an add-on can run here
+            App.Console.PrintError(f"Blueslate: {obj.Label} could not be opened: {type(e).__name__}: {e}\n")
 
     def renamed(self, item, column):
         if self.panel.busy or column:
@@ -188,51 +192,70 @@ class Actions(QtCore.QObject):
         if not obj or item.data(0, KIND) == "bar":
             return
         kind = item.data(0, KIND)
-        chosen = self.chosen(item)
-        busy = bool(Gui.Control.activeDialog())    # a tool or sketch is open
+        # A rebuild deletes the rows while the menu is open, and objects can go too. Keep what finds them again.
+        doc, name, key = self.panel.doc_name, obj.Name, item.data(0, KEY)
+        chosen = [o.Name for o in self.chosen(item)]
         m = QtWidgets.QMenu(self.panel)
 
+        def found(names):
+            return [o for o in (self.panel.find(n) for n in names) if o]
+
         def add(text, run):
-            return m.addAction(text, lambda: run() if obj.Document is self.panel.doc() else None)
+            """`run` gets the object that the menu was opened for, and its row, which is None if there is none now."""
+            def use():
+                now = self.panel.find(name) if self.panel.doc_name == doc else None
+                if now:
+                    run(now, self.panel.row_with(key))
+            return m.addAction(text, use)
         if kind == "material":
-            add(translate("Blueslate", "Edit Material"), lambda: command("Std_SetMaterial", obj))
+            add(translate("Blueslate", "Edit Material"), lambda o, _: command("Std_SetMaterial", o))
         else:
-            sketch = next((c for c in claimed(obj) if is_a(c, "Sketcher::SketchObject")), None)
-            if kind == "plane":
-                add(translate("Blueslate", "New Sketch"), lambda: command("PartDesign_NewSketch", obj))
-            elif kind == "body":
-                add(translate("Blueslate", "Activate Body"), lambda: self.edit(item))
-            else:
-                is_sketch = is_a(obj, "Sketcher::SketchObject")
-                add(translate("Blueslate", "Edit Sketch") if is_sketch else translate("Blueslate", "Edit Feature"),
-                    lambda: self.edit(item))
-            if sketch and kind == "step":
-                add(translate("Blueslate", "Edit Sketch"), lambda: sketch.ViewObject.doubleClicked())
+            self.edit_entries(add, obj, kind, found)
             m.addSeparator()
             add(translate("Blueslate", "Hide") if is_shown(obj) else translate("Blueslate", "Show"),
-                lambda: set_shown(chosen, not is_shown(obj)))
-            if hasattr(obj, "Suppressed") and kind == "step":
-                a = add(translate("Blueslate", "Unsuppress") if obj.Suppressed else translate("Blueslate", "Suppress"),
-                        lambda: suppress(chosen, not obj.Suppressed))
-                a.setEnabled(not busy)
+                lambda o, _: set_shown(found(chosen), not is_shown(o)))
             if kind == "step":
-                body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
-                if body:
-                    steps = [o for o in body.Group if is_solid_step(o)]
-                    m.addSeparator()
-                    a = add(translate("Blueslate", "Roll to Here"), lambda: roll_to(body, obj))
-                    a.setEnabled(body.Tip != obj and not busy)
-                    a = add(translate("Blueslate", "Roll to End"), lambda: roll_to(body, steps[-1]))
-                    a.setEnabled(body.Tip != steps[-1] and not busy)
+                self.step_entries(m, add, obj, lambda: found(chosen))
             m.addSeparator()
-            add(translate("Blueslate", "Zoom to Selection"), lambda: Gui.runCommand("Std_ViewFitSelection"))
-            add(translate("Blueslate", "Normal To"), lambda: Gui.runCommand("Std_AlignToSelection"))
+            add(translate("Blueslate", "Zoom to Selection"), lambda *_: Gui.runCommand("Std_ViewFitSelection"))
+            add(translate("Blueslate", "Normal To"), lambda *_: Gui.runCommand("Std_AlignToSelection"))
             if kind != "plane":
-                add(translate("Blueslate", "Appearance"), lambda: command("Std_SetAppearance", *chosen))
+                add(translate("Blueslate", "Appearance"), lambda *_: command("Std_SetAppearance", *found(chosen)))
                 m.addSeparator()
                 if item.flags() & Qt.ItemIsEditable:
-                    add(translate("Blueslate", "Rename"), lambda: self.panel.tree.editItem(item, 0))
-                add(translate("Blueslate", "Delete"), lambda: Gui.runCommand("Std_Delete"))
+                    add(translate("Blueslate", "Rename"), lambda _, row: row and self.panel.tree.editItem(row, 0))
+                add(translate("Blueslate", "Delete"), lambda *_: Gui.runCommand("Std_Delete"))
         m.popup(self.panel.tree.viewport().mapToGlobal(pos))
         m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
         self.open_menu = m
+
+    def edit_entries(self, add, obj, kind, found):
+        """The entries that open something. `found` returns the objects with these names."""
+        if kind == "plane":
+            return add(translate("Blueslate", "New Sketch"), lambda o, _: command("PartDesign_NewSketch", o))
+        if kind == "body":
+            text = translate("Blueslate", "Activate Body")
+        else:
+            is_sketch = is_a(obj, "Sketcher::SketchObject")
+            text = translate("Blueslate", "Edit Sketch") if is_sketch else translate("Blueslate", "Edit Feature")
+        add(text, lambda _, row: row and self.edit(row))
+        sketch = next((c.Name for c in claimed(obj) if is_a(c, "Sketcher::SketchObject")), None)
+        if sketch and kind == "step":
+            add(translate("Blueslate", "Edit Sketch"), lambda *_: [self.open(o) for o in found([sketch])])
+
+    def step_entries(self, m, add, obj, chosen):
+        """Suppressing and rolling, for a feature that changes the solid. `chosen` returns the selected objects."""
+        busy = bool(Gui.Control.activeDialog())    # a tool or sketch is open
+        if hasattr(obj, "Suppressed"):
+            a = add(translate("Blueslate", "Unsuppress") if obj.Suppressed else translate("Blueslate", "Suppress"),
+                    lambda o, _: suppress(chosen(), not o.Suppressed))
+            a.setEnabled(not busy)
+        body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
+        if body:
+            steps = [o for o in body.Group if is_solid_step(o)]
+            inside, last = body.Name, steps[-1].Name
+            m.addSeparator()
+            a = add(translate("Blueslate", "Roll to Here"), lambda o, _: self.roll(inside, o.Name))
+            a.setEnabled(body.Tip != obj and not busy)
+            a = add(translate("Blueslate", "Roll to End"), lambda *_: self.roll(inside, last))
+            a.setEnabled(body.Tip != steps[-1] and not busy)

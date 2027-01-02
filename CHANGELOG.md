@@ -15,6 +15,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 - Renaming a feature in the tree while a tool was open ended the tool's undo step, so that Cancel no longer took back
   what the tool had made. The change now belongs to the tool's step, and Cancel takes it back too (#142).
+- An entry of the feature tree's menu, such as Rename, failed if the tree was rebuilt while the menu was open (#143).
+- **Edit Sketch** on a feature now says in the Report view when the sketch can't be opened (#143).
 
 ## [0.0.20] - 2027-01-01
 
