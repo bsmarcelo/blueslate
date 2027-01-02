@@ -6,6 +6,16 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Suppress and Unsuppress in the feature tree's menu are disabled while a tool or sketch is open, like Roll to Here
+  (#142).
+
+### Fixed
+
+- Renaming a feature in the tree while a tool was open ended the tool's undo step, so that Cancel no longer took back
+  what the tool had made. The change now belongs to the tool's step, and Cancel takes it back too (#142).
+
 ## [0.0.20] - 2027-01-01
 
 This version moves Blueslate's code to another folder. It was tested on Linux only, not on Windows or macOS.

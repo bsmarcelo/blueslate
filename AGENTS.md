@@ -120,6 +120,8 @@ any change to a text, and translate what it reports as missing: the static tests
 - FreeCAD links a moved fillet to its new base by edge *name*, which can lose the edge or take another one. Find edges
   and faces again by where they are, one feature at a time, and compare afterwards.
 - `recompute()` handles events, so timers run in the middle of a change. Don't rebuild a widget then.
+- `openTransaction` commits the step that is open, such as a tool's, and Cancel then takes nothing back. Change the
+  document through `undo_step` in `tree_actions.py`. `HasPendingTransaction` is false while a step is only booked.
 - A `QTreeWidgetItemIterator` that Python drops before its end crashes the next `clear()`. Walk through the children.
 - `Shape.BoundBox` depends on the mesh drawn on the screen. Compare shapes with `optimalBoundingBox(False)`.
 - `getPointOnScreen` is wrong in a view that is taller than wide. `screen_point` in `harness.py` corrects it.
