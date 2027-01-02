@@ -352,40 +352,12 @@
         <translation>Editar material</translation>
     </message>
     <message>
-        <source>New Sketch</source>
-        <translation>Novo esboço</translation>
-    </message>
-    <message>
-        <source>Activate Body</source>
-        <translation>Ativar corpo</translation>
-    </message>
-    <message>
-        <source>Edit Sketch</source>
-        <translation>Editar esboço</translation>
-    </message>
-    <message>
-        <source>Edit Feature</source>
-        <translation>Editar recurso</translation>
-    </message>
-    <message>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
         <source>Show</source>
         <translation>Exibir</translation>
-    </message>
-    <message>
-        <source>Unsuppress</source>
-        <translation>Cancelar supressão</translation>
-    </message>
-    <message>
-        <source>Roll to Here</source>
-        <translation>Retroceder até aqui</translation>
-    </message>
-    <message>
-        <source>Roll to End</source>
-        <translation>Avançar até o final</translation>
     </message>
     <message>
         <source>Zoom to Selection</source>
@@ -404,32 +376,32 @@
         <translation>Excluir</translation>
     </message>
     <message>
-        <source>Front Plane</source>
-        <translation>Plano frontal</translation>
+        <source>New Sketch</source>
+        <translation>Novo esboço</translation>
     </message>
     <message>
-        <source>Top Plane</source>
-        <translation>Plano superior</translation>
+        <source>Activate Body</source>
+        <translation>Ativar corpo</translation>
     </message>
     <message>
-        <source>Right Plane</source>
-        <translation>Plano direito</translation>
+        <source>Edit Sketch</source>
+        <translation>Editar esboço</translation>
     </message>
     <message>
-        <source>Origin</source>
-        <translation>Origem</translation>
+        <source>Edit Feature</source>
+        <translation>Editar recurso</translation>
     </message>
     <message>
-        <source>Mates</source>
-        <translation>Posicionamentos</translation>
+        <source>Unsuppress</source>
+        <translation>Cancelar supressão</translation>
     </message>
     <message>
-        <source>Material: {name}</source>
-        <translation>Material: {name}</translation>
+        <source>Roll to Here</source>
+        <translation>Retroceder até aqui</translation>
     </message>
     <message>
-        <source>Material: not specified</source>
-        <translation>Material: não especificado</translation>
+        <source>Roll to End</source>
+        <translation>Avançar até o final</translation>
     </message>
     <message>
         <source>Filter</source>
@@ -470,6 +442,38 @@
     <message>
         <source>Collapse Panel</source>
         <translation>Recolher painel</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation><numerusform>%n encontrado</numerusform><numerusform>%n encontrados</numerusform></translation>
+    </message>
+    <message>
+        <source>Front Plane</source>
+        <translation>Plano frontal</translation>
+    </message>
+    <message>
+        <source>Top Plane</source>
+        <translation>Plano superior</translation>
+    </message>
+    <message>
+        <source>Right Plane</source>
+        <translation>Plano direito</translation>
+    </message>
+    <message>
+        <source>Origin</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <source>Mates</source>
+        <translation>Posicionamentos</translation>
+    </message>
+    <message>
+        <source>Material: {name}</source>
+        <translation>Material: {name}</translation>
+    </message>
+    <message>
+        <source>Material: not specified</source>
+        <translation>Material: não especificado</translation>
     </message>
     <message>
         <source>Expand All</source>
@@ -526,10 +530,6 @@
     <message numerus="yes">
         <source>The feature tree makes up to %n new rows at once.</source>
         <translation><numerusform>A árvore de recursos cria até %n linha nova por vez.</numerusform><numerusform>A árvore de recursos cria até %n linhas novas por vez.</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n found</source>
-        <translation><numerusform>%n encontrado</numerusform><numerusform>%n encontrados</numerusform></translation>
     </message>
     <message>
         <source>{feature}  (editing)</source>

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""The panel of the feature tree: its header, the rows and the Properties tab.
+"""The panel of the feature tree: the rows and the Properties tab, below its header.
 
 It makes a row only when it can be seen, and keeps the rows, the filter and the selection up to date.
 """
@@ -12,6 +12,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 from .tree_actions import Actions
+from .tree_header import Header
 from .tree_outline import BRANCHES, Outline, is_a, is_loose, is_shown
 from .tree_rows import FAILED, KEY, KIND, LABEL, NAME, Tree, below, colors
 
@@ -47,20 +48,6 @@ class Card(QtWidgets.QWidget):
             p.fillRect(self.rect(), QtGui.QColor(c["card"]))
 
 
-class Search(QtWidgets.QLineEdit):
-    left = QtCore.Signal()
-
-    def event(self, event):
-        """Escape belongs to the field. It closes on release: a held key would go on to cancel the sketch."""
-        kinds = QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease
-        if event.type() in kinds and event.key() == Qt.Key_Escape:
-            event.accept()
-            if event.type() == QtCore.QEvent.KeyRelease and not event.isAutoRepeat():
-                self.left.emit()
-            return True
-        return super().event(event)
-
-
 class FeatureTree(QtWidgets.QWidget):
     unwanted = QtCore.Signal()                 # the user wants FreeCAD's own tree back
 
@@ -76,53 +63,22 @@ class FeatureTree(QtWidgets.QWidget):
         col = QtWidgets.QVBoxLayout(self.card)
         col.setContentsMargins(6, 4, 6, 6)
         col.setSpacing(4)
-        self.filter = Search(self)
-        self.filter.setClearButtonEnabled(True)
-        self.filter.textChanged.connect(self.apply_filter)
-        self.filter.hide()
-        self.filter.left.connect(lambda: self.search.setChecked(False))
         self.tree = Tree(self)
         self.tree.setStyleSheet("QTreeWidget { border: none; }")   # FreeCAD draws a frame around a floating one
-        self.tabs = QtWidgets.QTabBar(self)
-        self.tabs.setObjectName("FeatureTreeTabs")
-        self.tabs.setDrawBase(False)
-        self.tabs.setExpanding(False)
-        self.tabs.addTab("")
-        self.tabs.addTab("")
-        self.tabs.setElideMode(Qt.ElideRight)
-        self.tabs.setUsesScrollButtons(False)
-        self.tabs.hide()
         self.pages = QtWidgets.QStackedWidget(self)
-        self.title = QtWidgets.QLabel(self)
-        self.title.setObjectName("FeatureTreeTitle")
-        self.search = self.header_button("Search", checkable=True)
-        self.search.toggled.connect(self.show_filter)
-        self.more = self.header_button("More")
-        self.more.clicked.connect(self.more_menu)
-        self.arrow = self.header_button("Arrow", checkable=True)
-        self.arrow.toggled.connect(self.fold)
-        self.count = QtWidgets.QLabel(self)
-        self.count.setObjectName("FeatureTreeCount")
-        self.count.hide()
-        self.name_texts()
-        self.header = QtWidgets.QWidget(self)
-        header = QtWidgets.QHBoxLayout(self.header)
-        header.setContentsMargins(0, 0, 0, 0)
-        header.setSpacing(0)
-        header.addWidget(self.tabs)
-        header.addWidget(self.title)
-        header.addWidget(self.filter, 1000)
-        header.addWidget(self.count)
-        header.addStretch(1)
-        for b in (self.search, self.more, self.arrow):
-            header.addWidget(b)
+        head = self.header = Header(self)
+        head.filter.textChanged.connect(self.apply_filter)
+        head.filter.left.connect(lambda: head.search.setChecked(False))
+        head.search.toggled.connect(self.show_filter)
+        head.more.clicked.connect(self.more_menu)
+        head.arrow.toggled.connect(self.fold)
         first = QtWidgets.QWidget(self)
         rows = QtWidgets.QVBoxLayout(first)
         rows.setContentsMargins(0, 0, 0, 0)
         rows.setSpacing(4)
         rows.addWidget(self.tree)
         self.pages.addWidget(first)
-        self.tabs.currentChanged.connect(self.turn_page)
+        head.tabs.currentChanged.connect(self.turn_page)
         self.properties = None                 # (widget, its former parent, its former place)
         col.addWidget(self.header)
         col.addWidget(self.pages)
@@ -161,49 +117,27 @@ class FeatureTree(QtWidgets.QWidget):
         t.swept.connect(act.show_swept)
 
     # the header ---------------------------------------------------------------
-    def name_texts(self):
-        self.filter.setPlaceholderText(translate("Blueslate", "Filter"))
-        self.tabs.setTabText(0, translate("Blueslate", "Features"))
-        self.tabs.setTabText(1, translate("Blueslate", "Properties"))
-        self.title.setText(translate("Blueslate", "Features"))
-        self.search.setToolTip(translate("Blueslate", "Find a feature by its name"))
-        self.more.setToolTip(translate("Blueslate", "More"))
-        self.name_arrow()
-
-    def name_arrow(self):
-        self.arrow.setToolTip(translate("Blueslate", "Expand") if self.arrow.isChecked()
-                              else translate("Blueslate", "Collapse"))
-
     def changeEvent(self, event):
         super().changeEvent(event)
         if event.type() == QtCore.QEvent.LanguageChange:
-            self.name_texts()
+            self.header.name_texts()
             self.fit_header()
             self.schedule()                    # the rows have texts of their own
 
-    def header_button(self, name, checkable=False):
-        b = QtWidgets.QToolButton(self)
-        b.setObjectName("FeatureTree" + name)
-        b.setCheckable(checkable)
-        b.setAutoRaise(True)
-        b.setFocusPolicy(Qt.NoFocus)
-        b.setFixedSize(24, 24)
-        return b
-
     def show_filter(self, on):
         if on:
-            self.arrow.setChecked(False)
-            self.tabs.setCurrentIndex(0)
-        self.filter.setVisible(on)
+            self.header.arrow.setChecked(False)
+            self.header.tabs.setCurrentIndex(0)
+        self.header.filter.setVisible(on)
         self.fit_header()
         if on:
-            self.filter.setFocus()
+            self.header.filter.setFocus()
         else:
-            self.filter.clear()
+            self.header.filter.clear()
             self.tree.setFocus()
 
     def turn_page(self, index):
-        self.arrow.setChecked(False)
+        self.header.arrow.setChecked(False)
         self.pages.setCurrentIndex(index)
         self.fit_header()                      # the current tab is bold, so the names need another width
 
@@ -211,7 +145,7 @@ class FeatureTree(QtWidgets.QWidget):
         """Leave only the header."""
         self.pages.setVisible(not on)
         self.outside.setAlignment(self.card, Qt.AlignTop if on else Qt.Alignment())
-        self.name_arrow()
+        self.header.name_arrow()
         self.outside.activate()
         self.let_through()
         area = Gui.getMainWindow().centralWidget()
@@ -220,20 +154,7 @@ class FeatureTree(QtWidgets.QWidget):
             page.widget().setFocus()           # FreeCAD passes clicks beside the header on only without the focus
 
     def fit_header(self):
-        """The search field takes the place of the names.
-
-        In a narrow panel the names matter more: search and the arrow move into the More menu.
-        """
-        searching = self.search.isChecked()
-        names = self.tabs if self.properties else self.title
-        self.tabs.setVisible(names is self.tabs and not searching)
-        self.title.setVisible(names is self.title and not searching)
-        self.count.setVisible(searching and bool(self.filter.text()))
-        # the tree stays in its place when the field replaces the names
-        self.header.setFixedHeight(max(26, self.tabs.sizeHint().height(), self.filter.sizeHint().height()))
-        room = self.card.width() - 12 - names.sizeHint().width()
-        for b in (self.search, self.arrow):
-            b.setVisible(room >= 72)
+        self.header.fit(bool(self.properties), self.card.width())
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -243,19 +164,15 @@ class FeatureTree(QtWidgets.QWidget):
 
     def more_menu(self):
         m = QtWidgets.QMenu(self)
-        if self.search.isHidden():
-            m.addAction(translate("Blueslate", "Close Search") if self.search.isChecked()
-                        else translate("Blueslate", "Search"), self.search.toggle)
-            m.addAction(translate("Blueslate", "Expand Panel") if self.arrow.isChecked()
-                        else translate("Blueslate", "Collapse Panel"), self.arrow.toggle)
-            m.addSeparator()
+        self.header.add_hidden_buttons(m)
         m.addAction(translate("Blueslate", "Expand All"), self.expand_all)
         m.addAction(translate("Blueslate", "Collapse All"), self.tree.collapseAll)
         m.addSeparator()
         a = m.addAction(translate("Blueslate", "FreeCAD's Own Tree"), lambda: self.unwanted.emit())
         a.setToolTip(translate("Blueslate", "View > Blueslate > Feature Tree brings this one back"))
         m.addAction(translate("Blueslate", "Settings…"), lambda: Gui.runCommand("Blueslate_Settings"))
-        m.popup(self.more.mapToGlobal(QtCore.QPoint(0, self.more.height())))
+        more = self.header.more
+        m.popup(more.mapToGlobal(QtCore.QPoint(0, more.height())))
         m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
 
     def let_through(self):
@@ -268,7 +185,7 @@ class FeatureTree(QtWidgets.QWidget):
                 self.masked.clearMask()
             self.masked = None
             overlay = self.overlay()
-            if overlay and self.isVisible() and self.arrow.isChecked():
+            if overlay and self.isVisible() and self.header.arrow.isChecked():
                 space = self.outside.contentsMargins()
                 empty = self.rect().adjusted(0, space.top() + self.card.sizeHint().height() + space.bottom(), 0, 0)
                 empty.moveTopLeft(self.mapTo(overlay, empty.topLeft()))
@@ -320,7 +237,7 @@ class FeatureTree(QtWidgets.QWidget):
             return
         w, host, index, sizes = self.properties
         self.properties = None
-        self.tabs.setCurrentIndex(0)
+        self.header.tabs.setCurrentIndex(0)
         self.fit_header()
         if index is None:
             host.layout().addWidget(w, 0, 0)
@@ -344,7 +261,7 @@ class FeatureTree(QtWidgets.QWidget):
         """The eye or the label of an object has changed, which needs no rebuild. Rebuild when that isn't certain."""
         name = obj.Name
         if not self.outline or obj.Document.Name != self.doc_name or name in self.outline.foreign \
-                or prop == "Label" and (self.filter.text() or "Invalid" in obj.State or "Error" in obj.State):
+                or prop == "Label" and (self.header.filter.text() or "Invalid" in obj.State or "Error" in obj.State):
             return self.schedule()             # a label can change what the filter finds, and failures name it above
         self.touched[prop].add(name)
         if prop == "Visibility" and is_a(obj, "App::Origin"):
@@ -565,7 +482,7 @@ class FeatureTree(QtWidgets.QWidget):
             return
         if self.waits(item):
             self.open(item)
-            if self.filter.text().strip():
+            if self.header.filter.text().strip():
                 self.hide_rows([(item.child(i), self.inherits(item)) for i in range(item.childCount())], unfold=False)
             self.select_timer.start()
         self.remember(item)
@@ -583,7 +500,7 @@ class FeatureTree(QtWidgets.QWidget):
                     item.setExpanded(True)
         finally:
             self.tree.setUpdatesEnabled(True)
-        if self.filter.text().strip():
+        if self.header.filter.text().strip():
             self.apply_filter()
         self.select_timer.start()
 
@@ -607,6 +524,10 @@ class FeatureTree(QtWidgets.QWidget):
     def items(self):
         return below(self.tree.invisibleRootItem())
 
+    def row_with(self, key):
+        """The row with this key, or None. A rebuild makes new rows with the same keys."""
+        return next((item for item in self.items() if item.data(0, KEY) == key), None)
+
     def find(self, name):
         doc = self.doc()
         return doc.getObject(name) if doc and name else None
@@ -620,11 +541,11 @@ class FeatureTree(QtWidgets.QWidget):
         return doc.getObject(item.data(0, NAME)) if doc else None
 
     def remember(self, item):
-        if not self.busy and not self.filter.text():
+        if not self.busy and not self.header.filter.text():
             self.closed_docs.setdefault(self.doc_name, {})[item.data(0, KEY)] = item.isExpanded()
 
     def apply_filter(self, *_):
-        text = self.filter.text().strip().lower()
+        text = self.header.filter.text().strip().lower()
         self.matches, found = self.outline.search(text) if text and self.outline else (set(), 0)
         if text:
             before = self.made
@@ -635,16 +556,13 @@ class FeatureTree(QtWidgets.QWidget):
         if not text and getattr(self, "filtered", False):
             self.schedule()                    # restores what was expanded before
         self.filtered = bool(text)
-        text_found = translate("Blueslate", "%n found", "", found)
-        self.count.setText(str(found) if self.card.width() < 260 else text_found)
-        self.count.setToolTip(text_found)
-        self.count.setVisible(self.search.isChecked() and bool(text))
+        self.header.show_found(found, self.card.width(), bool(text))
         if text:
-            self.arrow.setChecked(False)
+            self.header.arrow.setChecked(False)
 
     def hide_rows(self, todo, unfold=True):
         """Hide the rows that don't match. `todo` has rows, and whether a match above them keeps them."""
-        text = self.filter.text().strip().lower()
+        text = self.header.filter.text().strip().lower()
         with self.quiet():
             while todo:
                 item, inherited = todo.pop()
@@ -665,7 +583,7 @@ class FeatureTree(QtWidgets.QWidget):
 
     def inherits(self, item):
         """Whether the filter shows the rows below this one because of its name, or one above it."""
-        text = self.filter.text().strip().lower()
+        text = self.header.filter.text().strip().lower()
         while item and item.data(0, KIND) not in ("doc", "body"):
             if text in item.text(0).lower():
                 return True

@@ -44,7 +44,8 @@ The modules in `freecad/Blueslate/`:
 | `tree_outline.py` | What the tree shows of a document, read without making any row |
 | `tree_rows.py` | The rows of the tree: how they look, and all dragging |
 | `tree_actions.py` | What the tree does to the document, and its menu |
-| `tree_panel.py` | The tree's panel: its header, making and filtering the rows, and the Properties tab |
+| `tree_header.py` | The header of the tree's panel: the names of the tabs, the search field and the buttons |
+| `tree_panel.py` | The tree's panel: making and filtering the rows, and the Properties tab |
 | `text.py` | Loads the translations, and has the short names of the ribbon's groups and FreeCAD's translated names of commands |
 | `window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 
@@ -120,6 +121,8 @@ any change to a text, and translate what it reports as missing: the static tests
 - FreeCAD links a moved fillet to its new base by edge *name*, which can lose the edge or take another one. Find edges
   and faces again by where they are, one feature at a time, and compare afterwards.
 - `recompute()` handles events, so timers run in the middle of a change. Don't rebuild a widget then.
+- `openTransaction` commits the step that is open, such as a tool's, and Cancel then takes nothing back. Change the
+  document through `undo_step` in `tree_actions.py`. `HasPendingTransaction` is false while a step is only booked.
 - A `QTreeWidgetItemIterator` that Python drops before its end crashes the next `clear()`. Walk through the children.
 - `Shape.BoundBox` depends on the mesh drawn on the screen. Compare shapes with `optimalBoundingBox(False)`.
 - `getPointOnScreen` is wrong in a view that is taller than wide. `screen_point` in `harness.py` corrects it.
@@ -149,7 +152,7 @@ FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather tha
 python3 tests/run.py static          # seconds, no FreeCAD needed
 python3 tools/build.py --check       # the generated files match their sources
 uvx ruff@0.17.8 check                # or pipx run ruff==0.17.8 check
-python3 tests/run.py smoke           # FreeCAD 26.3, about 5 minutes
+python3 tests/run.py smoke           # FreeCAD 26.3, about 7 minutes
 python3 tests/run.py integration     # all scenarios
 ```
 

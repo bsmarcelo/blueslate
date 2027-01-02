@@ -7,6 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
+from freecad.Blueslate import start as blueslate_start  # noqa: E402
 from checks import is_compact, panel, saved_width  # noqa: E402
 
 OWN = OPTIONS["width"]
@@ -38,7 +39,7 @@ def main():
         blueslate_compact._compact.look.stop()
         App.saveParameter()
         window = param("MainWindow")
-        Gui._blueslate_theme_observer[0].Detach(Gui._blueslate_theme_observer[1])
+        param("MainWindow").Detach(blueslate_start.theme_observer)
         window.SetString("Theme", "FreeCAD Light")
 
 

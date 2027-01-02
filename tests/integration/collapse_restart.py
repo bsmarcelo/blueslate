@@ -7,6 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
+from freecad.Blueslate import start as blueslate_start  # noqa: E402
 from checks import fold_buttons, panels_now, part_with_panels, tree_height  # noqa: E402
 
 NOTE = param("Mod/BlueslateTests")
@@ -53,7 +54,7 @@ def main():
     # leave everything as it is, and change only the theme
     from freecad.Blueslate import compact as blueslate_compact
     App.saveParameter()
-    Gui._blueslate_theme_observer[0].Detach(Gui._blueslate_theme_observer[1])
+    param("MainWindow").Detach(blueslate_start.theme_observer)
     param("MainWindow").SetString("Theme", "FreeCAD Light")
     check(blueslate_compact._compact and tree_height() == 0, "The panels came back too early")
 
