@@ -35,7 +35,7 @@ def unfold(name, on=True):
 
 def more(entry):
     panel = blueslate_tree._panel
-    click(panel.more)
+    click(panel.header.more)
     menu = wait_until(lambda: next((m for m in panel.findChildren(QtWidgets.QMenu) if m.isVisible()), None), "the menu")
     next(a for a in menu.actions() if a.text() == entry).trigger()
     menu.close()
@@ -109,24 +109,24 @@ def main():
 
     # the filter
     panel = blueslate_tree._panel
-    panel.search.setChecked(True)
-    panel.filter.setText("inside")
+    panel.header.search.setChecked(True)
+    panel.header.filter.setText("inside")
     wait(300)
     row = made_for("Inside")
     check(row and not row[0].isHidden() and row[0].parent().isExpanded(), "The filter doesn't show what it finds")
-    check(panel.count.toolTip() == "1 found", panel.count.toolTip())
+    check(panel.header.count.toolTip() == "1 found", panel.header.count.toolTip())
     check(made_for(top)[0].isHidden() and len(made()) < 8, f"{len(made())} rows to find one object")
-    panel.filter.setText("leaf1")
+    panel.header.filter.setText("leaf1")
     wait(300)
-    check(panel.count.toolTip() == "1 found", panel.count.toolTip())
+    check(panel.header.count.toolTip() == "1 found", panel.header.count.toolTip())
     check(made_for("Leaf1") or not made_for(top)[0].isHidden(), "The way to a match is hidden")
     check(len(made()) < 1.1 * blueslate_tree_panel.LIMIT, f"The filter made {len(made())} rows")
     check(not any(r.isHidden() for r in made_for(top)), "A branch with a match is hidden")
-    panel.filter.setText("alone")              # what is inside a match is shown too, when it is unfolded
+    panel.header.filter.setText("alone")              # what is inside a match is shown too, when it is unfolded
     wait(300)
     unfold("Alone")
     check(not made_for("Inside")[0].isHidden(), "A row inside a match is hidden")
-    panel.search.setChecked(False)
+    panel.header.search.setChecked(False)
     check(rebuilt() == 4, f"{len(made())} rows after the filter")
 
     # Expand All stops at its limit, and opens the upper levels first

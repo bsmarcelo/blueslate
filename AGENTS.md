@@ -44,7 +44,8 @@ The modules in `freecad/Blueslate/`:
 | `tree_outline.py` | What the tree shows of a document, read without making any row |
 | `tree_rows.py` | The rows of the tree: how they look, and all dragging |
 | `tree_actions.py` | What the tree does to the document, and its menu |
-| `tree_panel.py` | The tree's panel: its header, making and filtering the rows, and the Properties tab |
+| `tree_header.py` | The header of the tree's panel: the names of the tabs, the search field and the buttons |
+| `tree_panel.py` | The tree's panel: making and filtering the rows, and the Properties tab |
 | `text.py` | Loads the translations, and has the short names of the ribbon's groups and FreeCAD's translated names of commands |
 | `window.py` | FreeCAD's floating panels, docks and 3D views, remembered so that the modules don't search the whole window several times a second |
 
