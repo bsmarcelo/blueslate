@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Pocket** is a large button next to Pad in Part Design's ribbon. It was a small icon among those that remove material,
+  and easy to miss. In narrower windows Additive Loft is a small icon instead (#155).
+
 ## [0.0.20] - 2027-01-01
 
 This version moves Blueslate's code to another folder. It was tested on Linux only, not on Windows or macOS.

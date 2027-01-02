@@ -9,7 +9,7 @@ import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
 from . import prefs, text as texts
-from .logic import fit_groups, group_title, two_lines
+from .logic import fit_groups, group_title, put_behind, two_lines
 from .window import overlays
 
 Qt = QtCore.Qt
@@ -821,8 +821,15 @@ class Ribbon(QtCore.QObject):
         """(title, entries) of each group, from left to right."""
         order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
         found = [(group_title(key, shown[key].windowTitle(), workbench, texts.group_name),
-                  self.entries(shown[key])) for key in order]
+                  self.in_order(self.entries(shown[key]))) for key in order]
         return [(title, entries) for title, entries in found if entries]
+
+    @staticmethod
+    def in_order(entries):
+        """The first of a group get the large buttons. FreeCAD lists all that adds material first, so that Pocket, as
+        much in use as Pad, would never have one.
+        """
+        return put_behind(entries, lambda entry: entry[0].data(), "PartDesign_Pocket", "PartDesign_Pad")
 
     def fit_drop(self):
         """The groups are new, so the drop-down needs another size, and each button has to close it."""
