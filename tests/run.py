@@ -104,6 +104,7 @@ SCENARIOS = [
     scenario("whole_tabs[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("tab_wheel", layout="docked-combined"),
     scenario("tab_wheel[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("command_titles", layout="docked-combined"),
     scenario("tree_structure"),
     scenario("tree_references"),
     scenario("tree_menu", layout="docked-combined"),
