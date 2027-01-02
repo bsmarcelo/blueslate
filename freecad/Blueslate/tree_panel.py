@@ -524,6 +524,10 @@ class FeatureTree(QtWidgets.QWidget):
     def items(self):
         return below(self.tree.invisibleRootItem())
 
+    def row_with(self, key):
+        """The row with this key, or None. A rebuild makes new rows with the same keys."""
+        return next((item for item in self.items() if item.data(0, KEY) == key), None)
+
     def find(self, name):
         doc = self.doc()
         return doc.getObject(name) if doc and name else None

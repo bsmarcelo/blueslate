@@ -352,40 +352,12 @@
         <translation>Editar material</translation>
     </message>
     <message>
-        <source>New Sketch</source>
-        <translation>Novo esboço</translation>
-    </message>
-    <message>
-        <source>Activate Body</source>
-        <translation>Ativar corpo</translation>
-    </message>
-    <message>
-        <source>Edit Sketch</source>
-        <translation>Editar esboço</translation>
-    </message>
-    <message>
-        <source>Edit Feature</source>
-        <translation>Editar recurso</translation>
-    </message>
-    <message>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
         <source>Show</source>
         <translation>Exibir</translation>
-    </message>
-    <message>
-        <source>Unsuppress</source>
-        <translation>Cancelar supressão</translation>
-    </message>
-    <message>
-        <source>Roll to Here</source>
-        <translation>Retroceder até aqui</translation>
-    </message>
-    <message>
-        <source>Roll to End</source>
-        <translation>Avançar até o final</translation>
     </message>
     <message>
         <source>Zoom to Selection</source>
@@ -402,6 +374,34 @@
     <message>
         <source>Delete</source>
         <translation>Excluir</translation>
+    </message>
+    <message>
+        <source>New Sketch</source>
+        <translation>Novo esboço</translation>
+    </message>
+    <message>
+        <source>Activate Body</source>
+        <translation>Ativar corpo</translation>
+    </message>
+    <message>
+        <source>Edit Sketch</source>
+        <translation>Editar esboço</translation>
+    </message>
+    <message>
+        <source>Edit Feature</source>
+        <translation>Editar recurso</translation>
+    </message>
+    <message>
+        <source>Unsuppress</source>
+        <translation>Cancelar supressão</translation>
+    </message>
+    <message>
+        <source>Roll to Here</source>
+        <translation>Retroceder até aqui</translation>
+    </message>
+    <message>
+        <source>Roll to End</source>
+        <translation>Avançar até o final</translation>
     </message>
     <message>
         <source>Filter</source>

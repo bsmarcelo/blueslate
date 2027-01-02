@@ -104,6 +104,7 @@ SCENARIOS = [
     scenario("whole_tabs[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("tab_wheel", layout="docked-combined"),
     scenario("tab_wheel[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("command_titles", layout="docked-combined"),
     scenario("tree_structure"),
     scenario("tree_references"),
     scenario("tree_menu", layout="docked-combined"),
@@ -182,8 +183,9 @@ SCENARIOS = [
     scenario("reversible[docked-separate]", layout="docked-separate", theme=None),
 ]
 
-# Each covers much of Blueslate. Together they take about 5 minutes.
-SMOKE = ("theme", "tree_structure", "tree_references", "reorder_moves", "one_panel", "reversible")
+# Each covers much of Blueslate. Together they take about 7 minutes.
+SMOKE = ("theme", "tree_structure", "tree_references", "tree_documents", "tree_transactions", "reorder_moves",
+         "one_panel", "reversible", "start_stock")
 
 
 # the profile ---------------------------------------------------------------
